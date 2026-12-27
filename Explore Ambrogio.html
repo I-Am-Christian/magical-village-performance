@@ -75,16 +75,26 @@ body::before{content:"";position:fixed;inset:-24px;z-index:4;pointer-events:none
 .watch-film::before{content:'▶';font-size:.78em;margin-right:5px}
 body>:is(header,footer,.avatar-tags,.village-people){transition:opacity .36s}
 body.filming>:is(header,footer,.avatar-tags,.village-people){opacity:0;pointer-events:none}
-#cinema{--bar:max(0px,50dvh - 20.92vw);position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;padding:0;border:none;background:transparent;color:#fff4da;overflow:hidden}
+#cinema{--side:max(0px,50vw - 117.5dvh);box-shadow:inset var(--side) 0 #080908,inset calc(-1 * var(--side)) 0 #080908;--bar:max(0px,50dvh - 21.276596vw);position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;padding:0;border:none;background:transparent;color:#fff4da;overflow:hidden}
 #cinema .grade{position:absolute;inset:var(--bar) 0;pointer-events:none;background:radial-gradient(ellipse at center,transparent 47%,rgba(12,9,22,.26) 100%),linear-gradient(135deg,rgba(255,169,60,var(--warm)),transparent 85%)}
 #filmDock .sky-clock{margin:0!important;padding:3px 6px!important;white-space:nowrap}
 #filmDock .transport{flex-wrap:wrap}
-#screening{position:fixed;inset:0;max-width:none;max-height:none;width:100%;height:100%;border:0;padding:0;background:#080908;color:#fff4da}
-#screening[open]{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px}
-#screening video{width:min(100%,calc((100dvh - 108px)*2.39));aspect-ratio:2.39;object-fit:cover;background:#000}
-#screening div{display:flex;justify-content:center;flex-wrap:wrap;gap:8px}
-#screening button{font:14px system-ui;color:inherit;border:1px solid #dac59561;border-radius:24px;padding:9px 16px;background:#191912}
-#screening button:hover,#screening button:focus-visible{color:#ffd17d;border-color:currentColor}
+body:has(#welcome) h1{visibility:hidden}
+#welcome{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at 58% 48%,transparent 38%,#461d1059);z-index:1}
+#welcome article{position:absolute;top:20%;left:4%;padding:21px;width:min(354px,42vw);border:1px solid #edd499a1;border-radius:24px 5px;background:linear-gradient(145deg,#162e2cf5,#33291fd9);color:#ffefd1;box-shadow:0 12px 36px #31190d38;text-align:center;font:italic 16px Georgia,serif}
+#welcome h2{font:normal clamp(23px,2.2vw,32px)/1.1 Georgia,serif;margin:0;text-wrap:balance}
+#welcome span{display:block;font:normal 15px/1.8 Georgia,serif;color:#f2cd89}
+#welcome p{margin:10px 0 16px}
+#welcome button{pointer-events:auto;display:block;width:100%;min-height:44px;border-radius:28px;font:600 14px Georgia,serif;background:#ffdfa2;color:#342417;border:1px solid #efcf8e}
+#welcome button+button{background:transparent;color:#ffe8bb;margin-top:6px}
+#welcome button:is(:hover,:focus-visible){background:#fff2cf;color:#352818}
+@media(max-width:700px),(max-height:600px){
+ #welcome article{top:132px;left:8px;width:min(350px,calc(100vw - 16px));padding:10px;font-size:14px}
+ #welcome h2{font-size:21px}#welcome span{font-size:14px}#welcome p{margin:4px 0 9px}
+ #welcome button{display:inline-block;width:46%;font-size:13px;padding:4px;vertical-align:middle}
+ #welcome button+button{width:52%;margin:0}
+}
+@media(max-height:500px) and (min-width:600px){#welcome article{top:116px;width:44vw}}
 #cinema::backdrop{background:transparent}
 #cinema::before,#cinema::after{content:'';position:absolute;left:0;right:0;height:var(--bar);background:#080908;animation:curtain .7s ease-out}
 body.filming:has(#chapter[hidden])>:is(header,footer,.avatar-tags,.village-people){transition:none}
@@ -266,7 +276,7 @@ const skyDome=new THREE.Mesh(new THREE.SphereGeometry(900,32,20),new THREE.Shade
     gl_FragColor.rgb=mix(gl_FragColor.rgb,col,day);
     #include <colorspace_fragment>
   }`
-}));skyDome.name='Atmospheric sky dome';skyDome.frustumCulled=false;scene.add(skyDome);
+}));skyDome.name='Atmospheric sky dome';skyDome.frustumCulled=false;skyDome.renderOrder=-1000;scene.add(skyDome);
 // Fade the distant silhouette through a thin copy of the sky as it enters the far plane.
 const seaHaze=new THREE.Mesh(skyDome.geometry,new THREE.ShaderMaterial({
   side:THREE.BackSide,transparent:true,depthWrite:false,
@@ -2142,7 +2152,7 @@ function floatLanterns(t,light){
   const finale=movie.active&&movie.time>=126;
   for(let i=0;i<count;i++){
     const rise=finale&&!movie.panoramic?Math.max(0,t-126-.55*(i%8)):null;
-    const f=rise!==null ? .073*rise :
+    const f=rise!==null ? Math.min(.88,.073*rise) :
       finale?((t-126)*(.036+.003*(i%4))+i*.618034)%1:(t*(.006+.0018*(i%7))+i*.618034)%1,a=i*2.4;
     const stream=lanternStreams[i%8],x=stream[0],z=stream[1],base=stream[2],wind=.22*t+i;
     lanternPose.position.set(x+5*Math.sin(a)+4*Math.sin(f*5+i%8)+1.7*Math.sin(wind),
@@ -2153,8 +2163,8 @@ function floatLanterns(t,light){
         6.2+(1.55+.76*rise)*Math.cos(a)+.27*rise+.85*Math.sin(a+.57*rise));
       // Spread across the final view, keeping the lights in front of the crown.
       const spread=THREE.MathUtils.smoothstep(t,131,135),radius=Math.sqrt((i+.5)/count);
-      const across=33*radius*Math.sin(a-.41)+.46*Math.sin(wind);
-      const height=17*radius*Math.cos(a-.41)+.64*(t-135);
+      const across=(33+38*THREE.MathUtils.smoothstep(t,135,147))*radius*Math.sin(a-.41)+.46*Math.sin(wind);
+      const height=(17+21*THREE.MathUtils.smoothstep(t,135,147))*radius*Math.cos(a-.41)+.94*(t-135);
       lanternPose.position.x+=(10+.918*across-.12*height-lanternPose.position.x)*spread;
       lanternPose.position.y+=(24+.954*height-lanternPose.position.y)*spread;
       lanternPose.position.z+=(35-.396*across-.275*height-lanternPose.position.z)*spread;
@@ -2340,7 +2350,7 @@ function lightVillage(ms,underwater,now){
   // Bounce the existing rim toward the subjects during the two outdoor close-ups.
   rimLight.position.set(60,42,-55);
   if(movie.active&&!underwater){
-    if(movie.flight||movie.time>=9&&movie.time<12){
+    if(movie.flight||movie.time>=29&&movie.time<37){
       rimLight.position.set(.28,.22,1).applyQuaternion(cam.quaternion);
       rimLight.color.setHex(0xffebd6);
       rimLight.intensity+=movie.flight?1.14:.61;
@@ -7423,7 +7433,8 @@ function flightAngle(t){return (t-40)*.255-.85}
 function flightPoint(t,out){
   const a=flightAngle(t);
   if(t>90)return out.set(6+87*Math.sin(a),38+17*Math.sin(a-.8)+6*Math.cos(3*a),-9+86*Math.cos(a));
-  return out.set(10+76*Math.sin(a),39+24*THREE.MathUtils.smoothstep(t,40,47)+5*Math.sin(1.7*a),-14+76*Math.cos(a));
+  const bank=(t-44.6)*.285;
+  return out.set(48*Math.sin(bank)+5,42+5*Math.sin(bank*1.5)+1.8*Math.sin(bank*3),3+48*Math.cos(bank));
 }
 function bringVillageToLife(){
   const group=(parent,name)=>{const obj=new THREE.Group();obj.name=name;parent.add(obj);return obj};
@@ -10281,6 +10292,32 @@ function makeOakUnderworld(){
   const portalTarget=new THREE.WebGLRenderTarget(1,1,{
     type:r.extensions.has('EXT_color_buffer_float')?THREE.HalfFloatType:THREE.UnsignedByteType
   });
+  // The two dissolves occur with the portal closed. Reuse its color buffer
+  // for the outgoing view so scrubbing never depends on the preceding frame.
+  const blendScene=new THREE.Scene(),blendCamera=new THREE.OrthographicCamera(-1,1,1,-1,0,2);
+  const blendMaterial=new THREE.MeshBasicMaterial({map:portalTarget.texture,transparent:true,depthTest:false,depthWrite:false});
+  blendCamera.position.z=1;
+  blendScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2,2),blendMaterial));
+  function dissolve({pose,fov,room,opacity}){
+    portalCamera.copy(cam);
+    portalCamera.fov=fov;portalCamera.updateProjectionMatrix();
+    portalCamera.position.fromArray(pose,1);
+    portalCamera.lookAt(pose[4],pose[5],pose[6]);
+    if(room){
+      if(!filmReady)return;
+      portalCamera.position.add(center);
+      animate(movie.time);
+    }else skyDome.position.copy(portalCamera.position);
+    r.getDrawingBufferSize(pixels);portalTarget.setSize(pixels.x,pixels.y);
+    r.setRenderTarget(portalTarget);
+    r.render(room?inside:scene,portalCamera);
+    r.setRenderTarget(null);
+    skyDome.position.copy(cam.position);
+    blendMaterial.opacity=opacity;
+    r.autoClear=false;
+    r.render(blendScene,blendCamera);
+    r.autoClear=true;
+  }
   const outerEye=new V(6.45,.64,-6.32),innerEye=center.clone().add(new V(0,1.6,3.38));
   const aperture=piece(entry,new THREE.CircleGeometry(.59,64),new THREE.ShaderMaterial({
     userData:{noSnow:true},uniforms:{roomView:{value:portalTarget.texture},pixels:{value:pixels}},
@@ -10787,6 +10824,7 @@ function makeOakUnderworld(){
     const moon=new THREE.Color(0x9bbfee);
     let lastNight;
     animate=t=>{
+      const film=movie.active;
       const phase=film?t-119.94:(t+3)%6-3,ease=THREE.MathUtils.smoothstep;
       const tilt=(1-ease(Math.abs(phase),.91,1.82))*(.96+.04*cos(phase*4)),fill=ease(phase,-1.53,1.53);
       nod.rotation.y=film?-.41*ease(phase,1.41,4.17):0;
@@ -11026,7 +11064,11 @@ function makeOakUnderworld(){
     const indoor=active(),parent=indoor&&!film?inside:scene;
     if(player.parent!==parent)parent.add(player);
     doorway(movie.active?movie.time:atmos.time.value);
-    if(!indoor){r.render(scene,cam);return}
+    if(!indoor){
+      r.render(scene,cam);
+      if(movie.active&&movie.overlap)dissolve(movie.overlap);
+      return;
+    }
     animate(atmos.time.value);
     r.render(inside,cam);
     filmReady=true;
@@ -11325,7 +11367,7 @@ const lightCinema=(()=>{
     c.shadowColor='#170d1a';c.shadowBlur=9;c.shadowOffsetY=3;
     c.font='bold 69px Georgia, serif';c.fillText('Magical Treehouse Village',512,172,951);
     c.fillStyle='#ffdb83';c.font='bold 48px "Songti SC", serif';c.fillText('魔法树屋村落',512,234);
-    c.fillStyle='#fff6dd';c.font='bold 29px Georgia, serif';c.fillText('A 4-Act Film · 2:00 · Four Seasons',512,290,790);
+    c.fillStyle='#fff6dd';c.font='bold 29px Georgia, serif';c.fillText('A 3-Act Film · 2:30 · Four Seasons',512,290,790);
     const gold=c.createLinearGradient(0,388,0,476);
     gold.addColorStop(0,'#fffad8');gold.addColorStop(1,'#efaa39');
     c.shadowColor='#ffab21';c.shadowBlur=26;c.shadowOffsetY=0;
@@ -11899,7 +11941,7 @@ canvas.addEventListener('pointerup',e=>{
     if(nHit[0].object.userData.keeperHollow){openKeeper();return}
     if(nHit[0].object.userData.cinemaBoard){
       canvas.style.cursor='';
-      movie.watchShort();
+      window.villageMovie.start();
       return;
     }
     if(nHit[0].object===artistBoardHit){openArtistJournal();return}
@@ -12565,7 +12607,7 @@ function makeSkyBellGrove(){
     }
     if(!group.visible||movie.active)struck=-Infinity;
     if(!group.visible)return;
-    const age=movie.active?(t>=102.51?t-102.51:t>=90?t-90:Infinity):(now-struck)*.001;
+    const age=movie.active?movie.bellAge:(now-struck)*.001;
     const u=min(1,age/4.5),amp=1-u;
     const glow=lanternLight.value,flare=amp**5;
     ripple.visible=u<1;
@@ -14213,6 +14255,7 @@ function resize(){
   else draw();
 }
 function view(k){
+  dismissWelcome();
   if(k!=='Walk'&&oakUnderworld.visiting())oakUnderworld.returnOutside();
   grove.rise();
   walking=k==='Walk';keys.clear();resetJoy();fingers.clear();if(!walking)releaseJump();
@@ -14669,7 +14712,7 @@ playTempleBell=()=>{
 };
 // Original D pentatonic variations. Each bar spans four pulses of the film clock.
 let impulse,shortImpulse;
-function filmScore(acts,short=false){
+function filmScore(acts,bellTimes){
   const cues=[];
   // A pickup, rising fourth, two short steps and a falling answer in D.
   const theme=[69,74,76,78,81,78,76,74];
@@ -14681,7 +14724,7 @@ function filmScore(acts,short=false){
       const length=voice==='piano'?4.32:voice==='harp'?2.7:voice==='strings'?span+(breath?.32:.72+.23*arc):
         breath?span+.09:span+.46;
       const linked=i>0&&i!==turn+1&&(voice==='flute'||voice==='oboe');
-      const rubato=!short&&voice==='harp'&&at>=109?0:(voice==='harp'?.048:.018)*Math.sin(i*2.31+at);
+      const rubato=voice==='harp'&&at>=109?0:(voice==='harp'?.048:.018)*Math.sin(i*2.31+at);
       cues.push([at+rubato,length,note,voice,pan,level*(.72+.28*arc)*(1+rubato*3),arc,linked?notes[i-1]:note]);
       at+=span;
     });
@@ -14693,15 +14736,15 @@ function filmScore(acts,short=false){
   const home=[38,57,64,66],grove=[43,54,59,62],minor=[35,54,57,62],open=[45,52,59,62];
   // Overlap bow changes and answer each harmony with a softer felt-piano echo.
   const harmony=[[0,home],[5.38,grove],[9.86,minor],[15.41,grove],[19.27,open],[23.66,home]];
-  if(!short)harmony.push([29,grove],[33,home],[37,open],[40,minor],[44,grove],[47,home],[51,open],[54,grove],[57,home],
+  harmony.push([29,grove],[33,home],[37,open],[40,minor],[44,grove],[47,home],[51,open],[54,grove],[57,home],
     [60,minor],[65,grove],[71,home],[76,open],[80,minor],[85,grove],[90,open],[95,home],[101,minor],
     [105,grove],[109,home],[112,grove],[114,open],[116.6,[45,55,61,64]],[118,home]);
   harmony.forEach(([at,notes],i)=>{
-    const span=(harmony[i+1]?.[0]??acts.at(-1).end)-at;
-    const quiet=!short&&((at>=90&&at<109)||at===15.41||at===40||at===44),tea=at===101||at===105;
-    const swell=THREE.MathUtils.smoothstep(at,short?17:109,short?27:117);
+    const span=(harmony[i+1]?.[0]??120)-at;
+    const quiet=((at>=90&&at<109)||at===15.41||at===40||at===44),tea=at===101||at===105;
+    const swell=THREE.MathUtils.smoothstep(at,109,117);
     if(i===harmony.length-1)notes=[38,57,62,66];
-    chord(at,'strings',notes,span+3.05,tea?.018:quiet?.022:.034+(short?.015:.014)*swell);
+    chord(at,'strings',notes,span+3.05,tea?.018:quiet?.022:.034+.014*swell);
     chord(at+1.24+.31*Math.sin(i*2.17),'piano',notes.slice(1),span+1.64,tea?.005:quiet?.01:.018);
   });
   {
@@ -14709,12 +14752,12 @@ function filmScore(acts,short=false){
     chord(.06,'piano',home,5.9,.067);
     phrase(.28,'piano',theme.map(n=>n-12),breath,.068,-.12);
     phrase(2.63,'flute',theme.slice(3),breath.slice(3),.056,.19);
-    if(!short){
+    {
       chord(6.1,'strings',[55,62,71],3.72,.024);
       chord(8.16,'strings',[50,57,66,74],4.75,.042);
       phrase(9.08,'harp',[62,69,74,78],[.22,.23,.39,1.6],.049,.21);
     }
-    phrase(short?7.5:6.32,'harp',[50,57,62,66,69],[.39,.39,.48,.61,1],.05,-.28);
+    phrase(6.32,'harp',[50,57,62,66,69],[.39,.39,.48,.61,1],.05,-.28);
     phrase(6.94,'oboe',[66,71,73,74,78,76,74,71],breath,.057,.14);
     phrase(9.21,'flute',[74,73,69],[1.35,.86,2.51],.034,.19);
     phrase(13.82,'flute',[69,74,76,78,79,76,74,73],[.67,1.53,.66,1,1.6,.78,.56,1.62],.05,.16);
@@ -14724,8 +14767,7 @@ function filmScore(acts,short=false){
     phrase(24.29,'piano',theme.slice(4).map(n=>n-12),[1.53,.62,.54,1.39],.045,-.12);
     phrase(9.93,'piano',theme.slice(0,4).map(n=>n-12),[.51,1.4,.63,1.3],.039,-.11);
     cues.push([11,7,0,'breeze',-.4,.032]);
-    if(short)cues.push([26.36,3.59,86,'bell',.33,.027]);
-    else{
+    {
       phrase(12.42,'oboe',[71,74,76,73,69],[.29,.32,.51,.28,.73],.033,-.19);
       phrase(16.745,'harp',[74,78,81],[.24,.38,.92],.033,.08);
       phrase(44.12,'flute',[71,74,79],[.57,.58,1.52],.046,-.13);
@@ -14783,14 +14825,14 @@ function filmScore(acts,short=false){
       chord(114,'strings',[64,69],3.9,.017);
       phrase(114,'cello',[45,52,49,50],[1.3,1.3,1.4,2],.039,-.21);
       phrase(114,'piano',[57,62,64,67,73,74],[.55,.94,.53,.65,1.33,2],.053,-.16);
-      cues.push([80,5,62,'bell',.32,.032],[95.6,3.6,0,'creak',-.25,.015],[99.2,2.7,74,'harp',.14,.036],[101,8,0,'fire',0,.105],
+      cues.push([95.6,3.6,0,'creak',-.25,.015],[99.2,2.7,74,'harp',.14,.036],[101,8,0,'fire',0,.105],
         [114,4,81,'bell',.23,.027],[118,2,86,'bell',-.33,.034]);
       for(const t of [101.44,102.92,103.15,107.27,108.41])
         cues.push([t,.056+.021*Math.sin(t),0,'pop',.34*Math.sin(3*t),.16+.046*Math.cos(t)]);
     }
   }
-  chord(short?26.88:118,'piano',[50,57,62],short?3.1:1.98,.042);
-  if(!short)for(const cue of cues){
+  chord(118,'piano',[50,57,62],1.98,.042);
+  for(const cue of cues){
     const [at,,,voice]=cue;
     const lead=at<30?['flute','oboe']:at<60?['harp']:at<90?['strings','cello']:['piano'];
     if(lead.includes(voice))cue[5]*=1.12;
@@ -14811,6 +14853,20 @@ function filmScore(acts,short=false){
     if(at>=109&&['strings','cello','flute','piano'].includes(voice))
       cue[5]*=.78+.23*THREE.MathUtils.smoothstep(at,109,118);
   }
+  // Elastic tempo between picture cues. Map releases as well as attacks
+  // so overlapping bows stay connected through all three acts.
+  const marks=[[0,0],[15.41,25],[16.745,28],[20,35],[30,43],[40,48],[47,52],[54,64],[60,78],
+    [71,89],[90,102],[95,108],[101,114],[109,127],[114,136],[118,146],[120,150]];
+  function stamp(beat){
+    const i=Math.min(marks.length-2,marks.findLastIndex(m=>m[0]<=beat));
+    const [a,x]=marks[i],[b,y]=marks[i+1];
+    return x+(beat-a)*(y-x)/(b-a);
+  }
+  for(const cue of cues){
+    const at=stamp(cue[0]);
+    cue[1]=stamp(cue[0]+cue[1])-at;cue[0]=at;
+  }
+  for(const at of bellTimes)cues.push([at,7.8,57,'bronze',.14,.16]);
   cues.sort((a,b)=>a[0]-b[0]);
   let bus,tap,room,hearthRoom,echo,next=0,origin;
   function sends(ctx,speed){
@@ -14842,7 +14898,7 @@ function filmScore(acts,short=false){
     bus=null;
   }
   function sound([at,duration,midi,voice,pan,level,arc=.52,previous=midi],time,speed){
-    const ctx=audioCtx,start=origin+.012+Math.max(at,time)/speed;
+    const ctx=audioCtx,start=origin+Math.max(at,time)/speed;
     const span=(Math.min(at+duration,acts.at(-1).end)-Math.max(at,time))/speed;
     if(span<.012)return;
     const wind=voice==='flute'||voice==='oboe',cello=voice==='cello',bow=voice==='strings'||cello,felt=voice==='piano';
@@ -14852,7 +14908,7 @@ function filmScore(acts,short=false){
     filter.type=midi?'lowpass':'bandpass';filter.Q.value=.46;
     filter.frequency.value=({rain:2180,bell:1600,fire:710,breeze:440,pour:1700,pop:3150,click:2350,strings:1310,harp:1940,piano:1040+6500*level,flute:2250,oboe:1930})[voice]||4100;
     filter.connect(env);env.connect(stereo);stereo.connect(bus);
-    if(at>=101&&at<109&&!midi)stereo.connect(hearthRoom);
+    if(at>=114&&at<127&&!midi)stereo.connect(hearthRoom);
     else if(midi&&voice!=='wood'){
       stereo.connect(room);
       if(wind||voice==='harp')stereo.connect(echo);
@@ -14860,23 +14916,23 @@ function filmScore(acts,short=false){
     // Soften the overlapping instrumental tails at chapter changes.
     if(midi){
       const edge=acts.reduce((d,act)=>Math.min(d,Math.abs(at-act.start)),Infinity);
-      const overlap=1-THREE.MathUtils.smoothstep(edge,0,short?.8:2.2);
+      const overlap=1-THREE.MathUtils.smoothstep(edge,0,2.2);
       level*=1-.15*overlap;
       const season=acts.findLastIndex(act=>act.start<=at);
       if(season===0&&voice==='harp')level*=1.12;
       if(season===1&&wind)level*=1.08;
       if(season===2&&voice==='oboe')level*=.91;
-      if(season===3){
-        if(!short)level*=.81+.19*THREE.MathUtils.smoothstep(Math.abs(at-105.25),.68,2.1);
-        const lift=THREE.MathUtils.smoothstep(at,short?25:109,short?29:117);
+      if(at>=102){
+        level*=.81+.19*THREE.MathUtils.smoothstep(Math.abs(at-stamp(105.25)),1,3.4);
+        const lift=THREE.MathUtils.smoothstep(at,127,145);
         level*=bow?.78+.29*lift:.89+.11*lift;
-        if(!short)level*=1+.08*lift;
+        level*=1+.08*lift;
       }
       if(wind||felt)filter.frequency.value*=.94-.12*overlap;
     }
     const touch=Math.sin(midi*2.37+at*.83);
     const velocity=Math.min(1,level*10+.09*touch);
-    const attack=Math.min(span*.31,(cello?.29:bow?1.12+.16*Math.sin(at*4):wind?.207+.105*(1-arc)+.014*touch:sustain?.43:felt?.224-.017*velocity+.014*touch:voice==='harp'?.116+.013*touch:midi?.045:.009)/speed);
+    const attack=Math.min(span*.31,(cello?.29:bow?1.12+.16*Math.sin(at*4):wind?.207+.105*(1-arc)+.014*touch:sustain?.43:felt?.224-.017*velocity+.014*touch:voice==='harp'?.116+.013*touch:voice==='bronze'?.008:midi?.045:.009)/speed);
     if(wind||felt){
       const tone=filter.frequency.value;
       filter.frequency.setValueAtTime(tone*(wind?.53:.54+.34*velocity),start);
@@ -14890,7 +14946,7 @@ function filmScore(acts,short=false){
       filter.frequency.linearRampToValueAtTime(1430+210*touch,start+span*.74);
       filter.frequency.linearRampToValueAtTime(710,start+span);
     }
-    const peak=voice==='fire'&&time>=104.32&&time<106.31?level*.16:sustain?level:level*Math.exp(-7*Math.max(0,time-at)/duration);
+    const peak=voice==='fire'&&time>=stamp(104.32)&&time<stamp(106.31)?level*.16:sustain?level:level*Math.exp(-7*Math.max(0,time-at)/duration);
     env.gain.setValueAtTime(0,start);
     if(felt||wind||bow){
       env.gain.linearRampToValueAtTime(peak*(felt?.075:.12),start+.23*attack);
@@ -14900,7 +14956,7 @@ function filmScore(acts,short=false){
     if(sustain){
       if(voice==='fire'){
         for(const [beat,gain] of [[103.8,.8],[104.32,.16],[106.31,.16],[107.12,.8]]){
-          const offset=(beat-Math.max(at,time))/speed;
+          const offset=(stamp(beat)-Math.max(at,time))/speed;
           if(offset>attack)env.gain.linearRampToValueAtTime(level*gain,start+offset);
         }
       }else if(bow){
@@ -14947,6 +15003,7 @@ function filmScore(acts,short=false){
     const spectrum=cello?[[1,.65],[2,.27],[3,.14+.04*arc],[4,.078],[5,.052],[7,.027]]:
       bow?[[.998,.37],[1.002,.35],[2,.145+.032*touch],[3,.066-.021*touch],[4,.024+.01*arc]]:
       voice==='creak'?[[1,.32],[2.14,.16],[3.2,.08]]:
+      voice==='bronze'?[[.5,.31],[1,.53],[1.004,.19],[1.19,.24],[1.51,.13],[2.01,.18],[2.74,.12],[4.12,.06]]:
       voice==='bell'?[[1,.61],[2.003,.23],[2.71,.084],[4.08,.044]]:
       voice==='oboe'?[[1,.54],[2,.23+.036*touch],[3,.125+.04*arc],[4,.038]]:
       wind?[[1,.81],[2,.089+.039*arc],[3,.022+.009*touch]]:
@@ -14988,6 +15045,7 @@ function filmScore(acts,short=false){
         res.gain.exponentialRampToValueAtTime(.00001,start+span);
         ring.connect(res);res.connect(stereo);ring.start(start);ring.stop(start+span);
       }
+      if(voice==='bronze'&&ratio>1.1)gain.gain.exponentialRampToValueAtTime(.001,start+span*.92/ratio);
       if((felt||voice==='bell')&&ratio>2)gain.gain.exponentialRampToValueAtTime(.001,start+span*(felt?.17+level*1.6:.39));
       osc.connect(gain);gain.connect(filter);osc.start(start);osc.stop(start+span);
     }
@@ -15059,188 +15117,166 @@ function breadPoint(out,u){
 }
 function VillageMovieDirector(){
   const smooth=THREE.MathUtils.smoothstep;
-  let duration=120,shortCut=false,playhead=0;
-  let inspection=null;
+  const duration=150, bellTimes=Object.freeze([96,102]);
+  let playhead=0,inspection=null;
   const angles={back:[-51,46,-207],front:[0,64,224],east:[216,66,12],west:[-216,66,12],top:[6,229,7.01]};
-  const acts=Object.freeze([
-    [0,30,'春 · 樱雨秋千','Spring · Blossoms & Rope Swing','A shower of petals follows the swing.',0,9.5,63],
-    [30,60,'夏 · 树屋纸飞机','Summer · Treehouses & Paper Airplanes','Six paper planes take to the sky.',1,13,120],
-    [60,90,'秋 · 红枫画舫','Autumn · Lantern Boat & Waterfall','Five ducks race the lantern boat.',2,17.5,204],
-    [90,120,'冬 · 推门暖火','Winter · Open Door & Lantern Night','Snow on the doorstep, tea by the fire.',3,19,217]
-  ].map(([start,end,zh,title,caption,season,hour,sky])=>Object.freeze({
-    start,end,zh,title,caption,short:zh[0],label:title.split(' ')[0],season,hour,sky
-  })));
-  const tableaux=Object.freeze(acts.map((act,i)=>Object.freeze({...act,start:i*7.5,end:(i+1)*7.5,
-    hour:[6.75,13,17.5,22.25][i],sky:[9,120,204,260][i]})));
-  const fullScore=filmScore(acts),shortScore=filmScore(tableaux,true);
-  let score=fullScore;
-  const curve=points=>new THREE.CatmullRomCurve3(points.map(p=>new THREE.Vector3(...p)));
-  // Each row pairs a lens position with its subject. Cuts skip intervening cliffs and walls.
-  function shot(start,from,to,rows){
-    return {start,from,to,eye:curve(rows.map(p=>p.slice(0,3))),aim:curve(rows.map(p=>p.slice(3)))};
+  const acts=[
+    [0,42,'春 · 海上来信','Across the Endless Sea','A turning sail, a swing, and footsteps on the bridge.'],
+    [42,102,'夏秋 · 风的来处','Among the Boughs & Sky','Six folded wings ride the wind into autumn.'],
+    [102,150,'冬 · 炉边星海','Hearth of the Great Oak','A light in the roots, nineteen more at sea.']
+  ].map(([start,end,zh,title,caption],i)=>({start,end,zh,title,caption,short:zh[0],label:['Sea','Sky','Hearth'][i]}));
+  const score=filmScore(acts,bellTimes);
+  // Timed Hermite rails. Limit each tangent at reversals so the lens cannot
+  // overshoot the deck, waterline or threshold between surveyed positions.
+  function rail(rows){
+    const slopes=rows.slice(1).map((b,i)=>b.map((v,k)=>(v-rows[i][k])/(b[0]-rows[i][0])));
+    const tangent=rows.map((row,i)=>row.map((_,k)=>{
+      const a=slopes[i-1]?.[k]??0,b=slopes[i]?.[k]??0;
+      return a*b>0?2*a*b/(a+b):0;
+    }));
+    return t=>{
+      const i=Math.min(rows.length-2,rows.findLastIndex(row=>row[0]<=t));
+      const a=rows[i],b=rows[i+1],dt=b[0]-a[0],u=(t-a[0])/dt;
+      return a.map((v,k)=>v+(b[k]-v)*u*u*(3-2*u)+dt*u*(1-u)*((1-u)*tangent[i][k]-u*tangent[i+1][k]));
+    };
   }
-  const vistas=[
-    shot(0,51,51,[[53,45,114,0,10,14],[71,49,106,0,10,14]]),
-    shot(7.5,51,51,[[71,49,106,0,10,14],[87,54,94,1,10,14]]),
-    shot(15,51,51,[[87,54,94,1,10,14],[101,58,78,2,10,14]]),
-    shot(22.5,51,51,[[101,58,78,2,10,14],[112,55,60,3,10,14]])
-  ];
-  const shots=[
-    // Two seconds per knot through the wide reveal, then level out above the bridge.
-    shot(0,64,54,[[990,-39,1320,960,-38,1280],[980,-41,1307,950,-40,1267],
-      [963,-42,1284,933,-41,1244],[687,-44.4,916,657,-44.1,876],
-      [324,-44.9,432,294,-42.3,392],[236,-40,315,206,-32,275],
-      [194,-18,257,164,-11,217],[146,28,159,111,27,123],
-      [62,44,121,40,35,78],[1,8,59,-3,5,31],[-3,4.5,42,-3,2.6,35]]),
-    shot(20,54,43,[[-3,4.5,42,-3,2.6,35],[-2.88,3.34,42.5,-3,2.77,37],
-      [-3.08,3.32,44,-3,2.94,40],[-3.36,4.34,49,-3,3,42]]),
-    shot(26,52,47,[[-8,2.5,12,-11,1.2,6],[-10,1.7,11,-12,1.1,6]]),
-    shot(30,54,44,[[10.56,8.82,7.1,8.94,7.71,.27],[11.8,10.86,9.48,9.16,10.55,.18],
-      [13.47,13.25,11.72,9.32,13.16,.01],[13.24,16.24,10.1,9.41,15.17,-.12],
-      [11.94,18.73,8.35,9.36,17.48,-.21]]),
-    shot(40,51,43,[[9,-1,-10,0,.45,.2],[5.8,.4,-4.6,0,.53,.2],
-      [3.86,.95,-2.45,0,.63,.08],[4.12,1.12,-2.12,0,.66,.04]]),
-    shot(47,43,57,[[4.12,1.12,-2.12,0,.66,.04],[10,3,1,0,.35,1],
-      [23,9,12,-4,-1,3],[40,16,25,-21,-4,2]]),
-    shot(54,55,48,[[-4,18,47,-21,23,20],[-10,21,48,-23,24,21],[-17,25,46,-25,24,21]]),
-    // Follow the boat in its own frame, just above the reservoir.
-    shot(60,54,45,[[7.8,2.49,6,0,.93,.35],[6.7,2.18,7.4,.25,.84,1],
-      [5.3,2,8.7,.69,.76,1.84],[3.42,2.14,10.32,1.41,.55,3.32],[2.55,2.17,11.78,2.54,.35,5.67]]),
-    shot(71,51,48,[[16,-44,56,25.8,-45,35.7],[19,-33,58,25,-32,34],[25,-17,60,23,-15,32],[31,-2,61,20,1,29],[35,12,60,13,13,19]]),
-    shot(80,36,31,[[20.49,2.21,39.54,10,5.12,29],[20.06,1.74,39.09,10,5.23,29],[19.56,1.34,38.71,10,5.32,29]]),
-    shot(90,51,47,[[54,36,88,3,12,6],[42,29,81,4,10,4]]),
-    shot(95,35,48,[[6.45,.87,-2.78,6.45,.58,-6.32],[6.64,.74,-3.91,6.56,.58,-6.32],
-      [6.78,.69,-4.81,6.65,.58,-6.32],[6.63,.64,-5.27,6.56,.61,-6.8],
-      [6.45,.64,-6.2,6.45,.39,-8.1375]]),
-    shot(101,48,32,[[0,1.6,3.668,0,1,-.982],[0,1.54,2.76,0,1,-1.48],[.19,1.42,2.34,-.18,1.04,-.63],
-      [.16,1.28,2.24,-.18,.92,-.51],[-.12,1.24,2.17,-.13,.91,-.55],[.11,1.3,2.11,.04,.99,-.46]]),
-    shot(109,59,55,[[-5.53,2.12,11.51,-6.4,.82,8.3],[-5.27,2.24,11.42,-6.4,.84,8.3],[-5.02,2.41,11.32,-6.4,.85,8.3]]),
-    shot(114,55,49,[[-5.02,2.41,11.32,-6.4,.85,8.3],[-4.48,4.82,12.1,-6,3.7,8],[-3,7.5,20,-6,6.2,8],[1,13,30,-4,7,6],[13,27,60,0,11,6],
-      [28,40,87,0,12,9],[41,48,107,0,15,12]])
-  ];
+  // Seconds, eye, subject, lens. Travel out over the bridge before descending
+  // into the runners' lane, then crane back up along the south balconies.
+  const outside=rail([
+    [0,900,-41,1990,0,18,0,67],[5,620,-43,1350,0,19,0,64],
+    [10,245,-43,545,0,22,0,59],[14,68,-14,214,0,25,0,57],
+    [17,1,17,99,-9,18,15,60],[20,-21,9,49,-19,5.6,28,53],
+    [22,-20,10,40,-18,6,27,49],[24,-10,16,24,-8,5,8,58],
+    [26,-4,10,8,0,3,-5,56],[28,-2,3.2,1,.2,1.7,-6,46],
+    [29,-1.5,3,1,.2,1.7,-6,46],[31,-3,14,18,-1,4,2,59],
+    [33,-3,12,47,-3,4,25,55],[35,-3,4.9,43,-3,2.6,35,51],
+    [37,-2.88,3.34,42.5,-3,2.77,37,46],[39,-3.08,3.32,44,-3,2.94,40,43],
+    [41,-3.36,4.34,49,-3,3,42,48],[43,-2,10,50,2,6,20,56],
+    [46,8,14,23,9,10,0,53],[49,13,15,12,9.4,14,0,47],
+    [52,12,19,9,9,18,0,46],[54,8,22,15,7,19,4,52],
+    [56,1,33,32,-8,24,15,55],[57,-6,35,43,-19,26,21,55],[59,-18,34,52,-26,25,22,50],
+    [62,-14,37,56,-16,36,44,47],[64,0,42,60,0,42,50,43],
+    [66,16,46,60,16,46,51,43],[68,32,47,57,32,47,46,47],
+    [70,46,40,66,43,43,36,56],[73,47,5,81,22,-18,41,59],
+    [76,32,-36,71,19,-45,54,54],[78,26.8,-44.51,61.4,19,-46.07,55.75,51],
+    [81,25.7,-44.82,60,19.25,-46.16,54,48],[84,24.3,-45,59,19.69,-46.24,53,46],
+    [87,22.42,-44.86,58.5,20.41,-46.45,51.5,45],[89,21.55,-44.83,59,21.54,-46.65,52.9,48],
+    [91,24,-39,61,25.8,-34,35.7,54],[94,34,-12,62,25,-9,32,57],
+    [96,44,7,57,30,5,22,54],[99,57,23,43,20,13,9,54],
+    [102,56,23,34,33,6,12,48],[105,48,14,30,36,5,13,46],[107,45,12,28,37,4,13,45]
+  ]);
+  const doorstep=rail([
+    [105,6.45,1.25,-1.9,6.45,.63,-6.32,42],[108,6.45,.87,-2.78,6.45,.58,-6.32,39],
+    [110,6.64,.74,-3.91,6.56,.58,-6.32,42],[112,6.63,.64,-5.27,6.56,.61,-6.8,46],
+    [114,6.45,.64,-6.2,6.45,.39,-8.1375,48]
+  ]);
+  // First ray matches the portal's 2.4:1 transform at the cedar threshold.
+  const hearth=rail([
+    [114,0,1.6,3.668,0,1,-.982,48],[117,-.51,1.51,2.83,.07,1.07,-.72,44],
+    [120,-.72,1.31,2.35,.03,.94,-.49,42],[123,.13,1.24,2.17,-.13,.91,-.55,39],
+    [125,.65,1.36,2.39,-.12,.98,-.55,41],[127,.81,1.45,2.71,0,1,-1.48,43],[129,.89,1.5,2.91,0,1,-1.67,44]
+  ]);
+  const lanterns=rail([
+    [127,-5.53,2.12,11.51,-6.4,.82,8.3,59],[130,-5.02,2.41,11.32,-6.4,.85,8.3,55],
+    [132,-4.48,4.82,12.1,-6,3.7,8,56],[134,-3,7.5,20,-6,6.2,8,57],
+    [136,1,13,30,-4,7,6,58],[139,6,27,60,0,15,6,59],
+    [142,29,42,112,3,18,8,61],[145,62,62,182,5,23,9,62],
+    [148,88,74,237,6,24,10,64],[150,91,76,245,6,24,10,64]
+  ]);
+  const actors=rail([[0,0],[8,4],[22,17],[34,29],[52,47],
+    [59,54],[70,66],[78,78],[89,86],[102,102.51],[108,108],[114,113.5],[127,126],[150,149]]);
+  const flightCue=()=>44+(playhead-64)*.6;
+  const rider=new THREE.Vector3(),wing=new THREE.Vector3();
   const ferry=new THREE.Vector3(),ferryOrigin=new THREE.Vector3(...balloonBerths[4]);
-
   const watch=document.createElement('button'),ui=document.createElement('dialog');
-  watch.className='sky-clock watch-film';watch.textContent='2min Film';watch.ariaLabel='Watch Film · 2min Film';
+  watch.className='sky-clock watch-film';watch.textContent='Watch Film';watch.ariaLabel='Watch Film';
   soundButton.after(watch);
   ui.id='cinema';ui.ariaLabel='Village film';
   ui.innerHTML=`<div id="chapter"><span></span><div></div><em></em></div>
     <div id="filmDock">
-      <input type="range" min="0" max="120" step=".01" aria-label="Film timeline">
+      <input type="range" min="0" max="150" step=".01" aria-label="Film timeline">
       <div class="chapters"></div>
       <div class="transport"><button autofocus>Pause</button><output></output>
       <button aria-label="Playback speed">1×</button><button>Record Clip</button>
-      <button aria-pressed="false">30s Short</button><button aria-pressed="true">2min Film</button>
       <button class="leave">Step Into World</button></div>
     </div>`;
   document.body.append(ui);
   const [card,dock]=ui.children,[range,ticks,transport]=dock.children;
-  const [playButton,readout,speedButton,record,shortButton,fullButton,leave]=transport.children;
+  const [playButton,readout,speedButton,record,leave]=transport.children;
   const grade=document.createElement('div');grade.className='grade';ui.prepend(grade);
   let time=0,speed=1,playing=false,previous=0,chapter=-1,sky=0,hour=6,saved,timeout,recorder;
   const aim=new THREE.Vector3();
   const boards=[teacherBoardGroup,welcomeBoardGroup,kuhnBoardGroup,artistBoardGroup,cinemaBoardGroup];
-  let chapters=acts;
+  const chapters=acts;
   const labels=acts.map((_,i)=>{
     const b=document.createElement('button');
     b.onclick=()=>seek(chapters[i].start);
     ticks.append(b);return b;
   });
-  let lastWarm,lastDip,lastOpacity,lastRange;
+  let lastWarm,overlap,lastOpacity,lastRange;
+  const verticalFov=lens=>THREE.MathUtils.radToDeg(2*Math.atan(Math.tan(THREE.MathUtils.degToRad(lens/2))*1.78/Math.min(2.35,cam.aspect)));
   function compose(transition=false){
     const index=chapters.findLastIndex(a=>playhead>=a.start),act=chapters[index];
     const age=playhead-act.start;
     // Sample the existing actor cues independently of camera travel and the score.
-    if(shortCut)time=126+.6*playhead;
-    else if(playhead<13)time=5*age/13;
-    else if(playhead<20)time=5+4*(age-13)/7;
-    else if(playhead<26)time=9+.5*(age-20);
-    else if(playhead<30)time=12+age-26;
-    else if(playhead<40)time=36+.76*age;
-    else if(playhead<47)time=43.6+(age-10)*3.4/7;
-    else if(playhead<54)time=playhead;
-    else if(playhead<60)time=54+2*(playhead-54);
-    else if(playhead<71)time=78+8*age/11;
-    else if(playhead<80)time=86+(age-11)*10/9;
-    else if(playhead<90)time=96+age-20;
-    else if(playhead<95)time=103+age;
-    else if(playhead<101)time=108+(age-5)*5.5/6;
-    else if(playhead<109)time=113.5+(age-11)*1.5;
-    else time=126+age-19;
+    time=inspection?136:actors(playhead)[1];
     if(index!==chapter){
       chapter=index;lastSky=-Infinity;
       card.children[0].textContent='0'+(index+1)+' · '+act.zh;
       card.children[1].textContent=act.title;card.children[2].textContent=act.caption;
       labels.forEach((b,i)=>b.setAttribute('aria-current',String(i===index)));
     }
-    const opacity=(shortCut?0:(playing?smooth(age,0,.85):1)*(1-smooth(age,2,3))).toFixed(2);
+    const opacity=((playing?smooth(age,0,.85):1)*(1-smooth(age,2,3))).toFixed(2);
     if(opacity!==lastOpacity)card.style.opacity=lastOpacity=opacity;
     const progress=playhead.toFixed(transition?1:2);
     if(progress!==lastRange)range.value=lastRange=progress;
-    const stamp=Math.floor(playhead/60)+':'+String(Math.floor(playhead%60)).padStart(2,'0')+(shortCut?' / 0:30':' / 2:00');
+    const stamp=Math.floor(playhead/60)+':'+String(Math.floor(playhead%60)).padStart(2,'0')+' / 2:30';
     if(readout.value!==stamp)readout.value=stamp;
-    const sequence=shortCut?vistas:shots;
-    const j=sequence.findLastIndex(s=>playhead>=s.start),s=sequence[j];
-    noticeBoardGroup.visible=saved.notice&&(shortCut||s.start<109);
-    const end=sequence[j+1]?.start??duration;
-    const f=(playhead-s.start)/(end-s.start),u=smooth(f,0,1);
-    let frame=shortCut?f:.64*f+.36*u;
-    // Keep the lens outside the swinging leaf until the opening is clear.
-    if(s.start===95)frame=.57*f+.43*f*f;
-    if(s.start===114){
-      const rise=Math.min(1,(playhead-114)/4);
-      frame=.68*smooth(rise,0,1)+.32*rise**3*(10+rise*(6*rise-15));
-    }
-    // Give the lift above the circle time to clear the roofs before accelerating.
-    const opening=!shortCut&&s.start===0;
-    seaHaze.visible=opening&&playhead<9.8;
-    if(seaHaze.visible)seaHaze.material.uniforms.veil.value=1-smooth(playhead,7.8,9.8);
-    const path=opening?f:s.eye.getUtoTmapping(s.start===114?frame-.21*frame*(1-frame):frame);
-    s.eye.getPoint(path,cam.position);
-    s.aim.getPoint(path,aim);
-    const indoor=s.start===101&&oakUnderworld.filmReady;
+    const indoor=!inspection&&playhead>=114&&playhead<127&&oakUnderworld.filmReady;
     oakUnderworld.setFilmIndoor(indoor);
-    oakUnderworld.setDoorOpen(s.start===95?smooth(playhead,95.6,99.2):indoor?1:0);
+    oakUnderworld.setDoorOpen(!inspection&&playhead<127?smooth(playhead,108.6,112.2):0);
+    const path=playhead<105?outside:playhead<114?doorstep:playhead<127?hearth:lanterns;
+    const pose=path(playhead);
+    cam.position.fromArray(pose,1);aim.fromArray(pose,4);
+    let lens=pose[7];
+    if(playhead>59&&playhead<71){
+      const cue=flightCue(),bank=(cue-44.6)*.285;
+      const follow=smooth(playhead,59,63)*(1-smooth(playhead,67,71));
+      flightPoint(cue,rider);rider.y+=.48;
+      wing.set(5.1*Math.sin(bank+.32),.53,5.1*Math.cos(bank+.32)).add(rider);
+      cam.position.lerp(wing,follow);aim.lerp(rider,follow);
+    }
     if(indoor){cam.position.add(oakUnderworld.center);aim.add(oakUnderworld.center)}
-    else if(time>=109.7&&time<126&&!oakUnderworld.filmReady){
-      cam.position.set(6.52,.94,-4.69);aim.set(6.45,.74,-6.32);
-    }
-    if(s.start===54)balloonDrift(4,time,true,ferry).add(ferryOrigin);
-    if(s.start===60){
-      skiffPosition(time,ferry,true);
-      cam.position.add(ferry);aim.add(ferry);
-    }
-    if(s.start===40||s.start===47){
-      flightPoint(playhead,ferry);
-      const yaw=flightAngle(playhead)-Math.PI/2;
-      cam.position.applyAxisAngle(cam.up,yaw).add(ferry);
-      aim.applyAxisAngle(cam.up,yaw).add(ferry);
-    }
-    let lens=THREE.MathUtils.lerp(s.from,s.to,frame);
-    if(opening)lens+=11*smooth(playhead,12,14)*(1-smooth(playhead,15,18))-12*smooth(playhead,7,9.6)*(1-smooth(playhead,11,13));
-    if(shortCut){
-      cam.position.multiplyScalar(1.38);aim.y+=14;lens=68;
-    }
+    else if(path===hearth){cam.position.set(6.52,.94,-4.69);aim.set(6.45,.74,-6.32)}
+    balloonDrift(4,time,true,ferry).add(ferryOrigin);
+    noticeBoardGroup.visible=saved.notice&&playhead<105;
+    // Keep the entire distant silhouette inside the frustum from frame one.
+    const dawn=inspection?0:1-smooth(playhead,0,15);
+    horizonFog.far=680+2700*dawn;
+    seaHaze.visible=dawn>0;
+    seaHaze.material.uniforms.veil.value=.38*dawn;
     if(inspection){
       cam.position.fromArray(angles[inspection]);aim.set(6,32,inspection==='top'?7:12);
       noticeBoardGroup.visible=false;lens=52;
     }
     cam.lookAt(aim);
-    const fov=THREE.MathUtils.radToDeg(2*Math.atan(Math.tan(THREE.MathUtils.degToRad(lens/2))*1.78/Math.min(2.39,cam.aspect)));
-    const near=shortCut?2:opening&&playhead<14?.5:.08;
+    const fov=verticalFov(lens);
+    const near=playhead<12&&!inspection ? .5 : .08;
     if(cam.fov!==fov||cam.near!==near){cam.fov=fov;cam.near=near;cam.updateProjectionMatrix()}
-    const next=chapters[index+1]||act,blend=shortCut?smooth(age,3.5,7.5):smooth(age,27.6,30);
-    const night=shortCut?0:smooth(playhead,90,109);
-    hour=act.hour+(next.hour-act.hour)*blend+3.25*night;
-    sky=act.sky+(next.sky-act.sky)*blend+43*night;
-    if(opening)sky=7+56*smooth(playhead,10.8,20);
-    seasons.setFilmSeason(act.season+(next.season-act.season)*blend);
+    const summer=smooth(playhead,42,48),fall=smooth(playhead,68,78),winter=smooth(playhead,98,105);
+    const night=smooth(playhead,102,127);
+    hour=inspection?17.5:6.75+6.25*summer+4.5*fall+4.75*night;
+    sky=inspection?204:7+56*smooth(playhead,12,21)+57*summer+84*fall+56*night;
+    seasons.setFilmSeason(inspection?2:summer+fall+winter);
     const warmth=1-smooth(sky,0,35)+smooth(sky,182,205)*(1-smooth(sky,205,220));
     const warm=(.065*warmth).toFixed(3);
     if(warm!==lastWarm)grade.style.setProperty('--warm',lastWarm=warm);
-    const glow=!shortCut?1-smooth(Math.abs(playhead-109),0,.68):0;
-    const tint=glow?'rgba(255,175,88,'+(.19*glow).toFixed(2)+')':'transparent';
-    if(tint!==lastDip)ui.style.backgroundColor=lastDip=tint;
+    const room=playhead>=127,elapsed=playhead-(room?127:105);
+    overlap=null;
+    if(!inspection&&elapsed>=0&&elapsed<2){
+      const pose=(room?hearth:outside)(playhead);
+      overlap={pose,fov:verticalFov(pose[7]),room,opacity:1-smooth(elapsed,0,2)};
+    }
     needsRender=true;
   }
   let hudVisible=true;
@@ -15259,93 +15295,48 @@ function VillageMovieDirector(){
     if(!run||playhead===duration)score.hush();
     if(run&&navigator.userActivation?.isActive)unlock();
     if(run&&playhead===duration){playhead=0;lastSky=-Infinity;compose()}
-    if(!run)ui.style.backgroundColor=lastDip='transparent';
     playing=run;previous=performance.now();playButton.textContent=run?'Pause':'Play';wake();
   }
   let soundPending=false;
   function unlock(){
     if(!soundPending&&(!audioOn||audioCtx?.state==='running'))return;
     soundPending=true;
-    ui.style.backgroundColor=lastDip='transparent';
     setSound(true).then(enabled=>{
       if(saved&&enabled!==undefined){soundPending=!enabled;wake()}
     });
   }
-  let screening;
-  function closeScreening(){
-    if(!screening)return;
-    const video=screening.querySelector('video');
-    video.onerror=null;video.pause();
-    video.removeAttribute('src');video.load();
-    screening.close();screening.remove();screening=null;
-    if(masterGain)masterGain.gain.setTargetAtTime(audioOn?.65:0,audioCtx.currentTime,.08);
-    needsRender=true;
-  }
-  function watchShort(){
-    if(!(location.protocol==='http:'||location.protocol==='https:')||new URLSearchParams(location.search).get('render3d')!=='0'){
-      start('short');return;
-    }
-    stop();
-    screening=document.createElement('dialog');
-    screening.id='screening';screening.ariaLabel='Four Seasons of Ambrogio';
-    screening.innerHTML=`<video playsinline controls preload="metadata"></video>
-      <div><button>Watch Live 3D · 2min Film</button><button>Step Into World</button></div>`;
-    const [video,buttons]=screening.children;
-    buttons.firstElementChild.onclick=()=>start('full');
-    buttons.lastElementChild.onclick=closeScreening;
-    screening.oncancel=e=>{e.preventDefault();closeScreening()};
-    document.body.append(screening);screening.showModal();
-    if(masterGain)masterGain.gain.setTargetAtTime(0,audioCtx.currentTime,.025);
-    video.onerror=()=>start('short');
-    video.src='./village-film-30s.mp4?v=fourseasons';
-    // A direct link may need a tap to start audible playback. Keep native controls available.
-    video.play().catch(error=>{
-      if(error.name==='NotAllowedError'&&video.isConnected){
-        video.muted=true;video.play().catch(()=>{});
-      }
-    });
-  }
   function start(cut){
-    if(inspection){inspection=null;ui.style.removeProperty('--bar');setHud(true)}
-    closeScreening();
+    if(inspection){inspection=null;ui.style.removeProperty('--bar');setHud(true);cut='full'}
     if(saved&&cut===undefined)return;
     if(recorder?.state==='recording')recorder.stop();
     score.hush(.24);
-    shortCut=cut==='short';duration=shortCut?30:120;
-    score=shortCut?shortScore:fullScore;
-    chapters=shortCut?tableaux:acts;
+    dismissWelcome();
     labels.forEach((b,i)=>{
-      b.hidden=!chapters[i];
-      if(b.hidden)return;
       const {start,short,label,title,zh}=chapters[i];
       b.style.left=100*start/duration+'%';
       b.innerHTML=short+'<br><span>'+label+'</span>';b.title=b.ariaLabel=zh+' / '+title;
     });
-    shortButton.setAttribute('aria-pressed',String(shortCut));
-    fullButton.setAttribute('aria-pressed',String(!shortCut));
     range.max=duration;playhead=0;chapter=-1;lastSky=-Infinity;
     if(saved){playback(true);compose();return}
     closeCamera();if(keeper.open)keeper.close();
-    saved={inTent,fov:cam.fov,near:cam.near,visible:player.visible,ring:swimRing.visible,notice:noticeBoardGroup.visible,boards:boards.map(b=>b.visible)};
+    saved={inTent,far:cam.far,fov:cam.fov,near:cam.near,visible:player.visible,ring:swimRing.visible,notice:noticeBoardGroup.visible,boards:boards.map(b=>b.visible)};
     soundPending=!audioOn||audioCtx?.state!=='running';
     if(!navigator.userActivation?.isActive&&soundPending)soundButton.textContent='Tap for Sound';
     inTent=false;
     for(const board of boards)board.visible=false;
     keys.clear();resetJoy();fingers.clear();releaseJump();player.visible=swimRing.visible=false;
-    cam.near=.08;
+    cam.far=3600;cam.near=.08;
     transport.insertBefore(soundButton,leave);
     document.body.classList.add('filming');ui.showModal();playButton.blur();
     mixAmbience();playback(true);resize();
   }
   function stop(){
-    closeScreening();
     if(!saved)return;
     if(recorder?.state==='recording')recorder.stop();
-    seaHaze.visible=false;inspection=null;ui.style.removeProperty('--bar');
+    horizonFog.far=680;cam.far=saved.far;seaHaze.visible=false;inspection=null;ui.style.removeProperty('--bar');
     seasons.clearFilmSeason();
     oakUnderworld.setFilmIndoor(false);oakUnderworld.setDoorOpen(0);
     score.hush();skyClock.after(soundButton);
-    ui.style.backgroundColor=lastDip='transparent';
     if(soundPending)soundButton.textContent=audioOn&&audioCtx?.state==='running'?'Sound: On':'Sound: Off';
     soundPending=false;
     playing=false;setHud(true);ui.close();document.body.classList.remove('filming');
@@ -15367,10 +15358,10 @@ function VillageMovieDirector(){
     if(!Number.isFinite(seconds))return;
     if(saved&&playing)playback(false);
     seek(seconds);
-    if(time>=108&&time<126&&!oakUnderworld.filmReady){await hearthWarmup;if(saved)compose()}
+    if(time>=108&&time<129&&!oakUnderworld.filmReady){await hearthWarmup;if(saved)compose()}
     await new Promise(requestAnimationFrame);
   }
-  function toggle(){if(saved||screening)stop();else start()}
+  function toggle(){if(saved)stop();else start()}
   function tick(now){
     if(!playing||document.hidden)return;
     const delta=Math.max(0,now-previous);
@@ -15381,7 +15372,6 @@ function VillageMovieDirector(){
   document.addEventListener('visibilitychange',()=>{
     previous=performance.now();
     if(!saved)return;
-    ui.style.backgroundColor=lastDip='transparent';
     if(document.hidden)score.hush();
     else if(audioOn&&audioCtx.state!=='running')unlock();
   });
@@ -15390,7 +15380,6 @@ function VillageMovieDirector(){
     else unlock();
     wake();
   },true);
-  shortButton.onclick=watchShort;fullButton.onclick=()=>start('full');
   watch.onclick=()=>start();leave.onclick=stop;ui.oncancel=e=>{e.preventDefault();stop()};
   ui.onpointermove=wake;
   ui.onpointerdown=e=>{if(e.target!==soundButton&&(soundPending||audioOn&&audioCtx?.state!=='running'))unlock();wake()};
@@ -15418,13 +15407,12 @@ function VillageMovieDirector(){
     if(recorder){if(recorder.state==='recording')recorder.stop();return}
     const frame=document.createElement('canvas'),ctx=frame.getContext('2d');
     const w=frame.width=2*Math.ceil(canvas.width/2);
-    const h=frame.height=2*Math.ceil(Math.max(canvas.height,w/2.39)/2);
-    const bar=(h-w/2.39)/2;
+    const h=frame.height=2*Math.ceil(Math.max(canvas.height,w/2.35)/2);
+    const bar=(h-w/2.35)/2;
     composite=()=>{
-      const scale=Math.max(w/canvas.width,w/2.39/canvas.height);
+      const scale=Math.max(w/canvas.width,w/2.35/canvas.height);
       const width=canvas.width*scale,height=canvas.height*scale;
       ctx.drawImage(canvas,(w-width)/2,(h-height)/2,width,height);
-      ctx.fillStyle=ui.style.backgroundColor;ctx.fillRect(0,0,w,h);
       ctx.fillStyle='#080908';ctx.fillRect(0,0,w,bar);ctx.fillRect(0,h-bar,w,bar);
       ctx.save();ctx.globalAlpha=card.hidden?0:Number(card.style.opacity);
       ctx.shadowColor='#100c02';ctx.shadowBlur=w*.005;ctx.shadowOffsetY=2;
@@ -15464,15 +15452,20 @@ function VillageMovieDirector(){
     if(!view)return stop();
     view=({north:'back',south:'front',left:'west',right:'east'})[view]||view;
     if(!Object.hasOwn(angles,view))return;
-    if(!inspection){start('short');playback(false)}
+    if(!inspection){start();playback(false)}
     inspection=view;ui.style.setProperty('--bar','0px');setHud(false);
     playhead=18;lastSky=-Infinity;compose();
   };
-  window.villageMovie={start,stop,toggle,setHud,play(){start();playback(true)},pause(){if(saved)playback(false)},seek:seekFrame,
+  window.villageMovie={bellTimes,start,stop,toggle,setHud,play(){start();playback(true)},pause(){if(saved)playback(false)},seek:seekFrame,
     setAct(i){if(Number.isInteger(i)&&chapters[i])seek(chapters[i].start)},
-    getState:()=>({active:!!saved,playing,time:playhead,sourceTime:time,cut:shortCut?'short':'full',duration,speed,filmReady:oakUnderworld.filmReady,act:chapter,hour,recording:recorder?.state==='recording'}),get acts(){return chapters}};
-  return {watchShort,get screening(){return !!screening},get active(){return !!saved},get panoramic(){return shortCut&&!!saved},get playing(){return playing},get time(){return time},get flight(){return saved&&!shortCut&&playhead>=40&&playhead<54?playhead:0},get dawn(){return saved&&!shortCut?1-smooth(playhead,12,20):0},get ms(){return sky*1000},aim,ferry,tick,compose,afterRender,wake,hush:()=>score.hush()};
+    getState:()=>({active:!!saved,playing,time:playhead,sourceTime:time,cut:'full',duration,speed,filmReady:oakUnderworld.filmReady,act:chapter,hour,recording:recorder?.state==='recording'}),get acts(){return chapters}};
+  return {get active(){return !!saved},get panoramic(){return !!inspection},get playing(){return playing},get time(){return time},
+    get overlap(){return overlap},
+    get bellAge(){return playhead-(bellTimes.findLast(at=>at<=playhead)??-Infinity)},
+    get flight(){return saved&&playhead>=54&&playhead<76?flightCue():0},
+    get dawn(){return saved&&!inspection?1-smooth(playhead,12,20):0},get ms(){return sky*1000},aim,ferry,tick,compose,afterRender,wake,hush:()=>score.hush()};
 }
+let welcome=null;
 const movie=VillageMovieDirector();
 // Borrow the orbit controls without changing the visitor's walk or saved view.
 const postcard=document.createElement('button'),bar=document.createElement('div'),guide=document.createElement('div');
@@ -16089,14 +16082,15 @@ const LivingVillageLife=(()=>{
   dog.scale.setScalar(1.17);
   const runners=[dog,...children];
   actions.push(t=>{
-    if(!movie.active||t<9||t>=12)return;
+    if(!movie.active||t<25||t>=42)return;
+    t=9+(t-29)*.425;
     runners.forEach((o,i)=>{
-      const dash=i?0:sin(PI*(t-9)/3);
+      const dash=i?0:sin(PI*THREE.MathUtils.clamp((t-9)/3,0,1));
       const z=36+2.46*(t-9)-1.38*i-.54*dash,x=-3+.78*sin(1.75*i+.83*t)+.44*dash*sin(3*t);
       o.position.set(x,ground(x,z)-.13,z);
       o.rotation.y=.26*cos(1.75*i+.83*t)+.46*dash*cos(3*t);
       if(i){
-        const {head,limbs}=o.userData,hello=i===1?sin(PI*(t-9)/3)**2:0;
+        const {head,limbs}=o.userData,hello=i===1?sin(PI*THREE.MathUtils.clamp((t-9)/3,0,1))**2:0;
         head.rotation.y=.54*Math.tanh(runners[i-1].position.x-x)*(1-hello);
         head.rotation.x=-.22*hello+.07*sin(9*t+i);
         const {arm,elbow}=limbs[1];
@@ -18370,7 +18364,7 @@ const LivingVillageLife=(()=>{
       // Remove the walk controller's clearance above the stone deck.
       actions.push(t=>{
         traveler.position.y-=.13;
-        if(movie.active&&t>=9&&t<12&&traveler.position.z>40)traveler.position.y-=70;
+        if(movie.active&&t>=25&&t<42&&traveler.position.z>33)traveler.position.y-=70;
       });
       if(i===1){
         const pole=joint(traveler.userData.body,.26,.62,0);
@@ -18563,10 +18557,9 @@ const LivingVillageLife=(()=>{
       }
       actions.push(t=>{
         lens.rotation.y=.39*t;
-        const flash=movie.active?1-THREE.MathUtils.smoothstep(Math.abs(t-104.3),.14,1.5):0;
-        gleam.scale.setScalar((2.3+.94*flash)*lanternLight.value);
-        glints.opacity=.22+.15*lanternLight.value+.13*flash;
-        amberLens.emissiveIntensity=.18+(1.16+.57*flash)*lanternLight.value;
+        gleam.scale.setScalar(2.3*lanternLight.value);
+        glints.opacity=.22+.15*lanternLight.value;
+        amberLens.emissiveIntensity=.18+1.16*lanternLight.value;
         gold.opacity=.084*lanternLight.value;
       });
 
@@ -18664,6 +18657,7 @@ const LivingVillageLife=(()=>{
       for(const side of [-1,1])
         oval(head,0x842f29,side*.032,-.097,.202,.086,.026,.023).rotation.z=side*.51;
       actions.push(t=>{
+        if(movie.active)t-=15.86;
         const kick=sin(1.1*t);
         swing.rotation.x=.14*kick;
         const delight=.5-.5*sin(1.1*t+.46);
@@ -18710,14 +18704,15 @@ const LivingVillageLife=(()=>{
         const arc=new THREE.CatmullRomCurve3([from,via,to].map(p=>new V(...p)));
         const jet=part(moving,dart,0xffffff,0,0,0,1,1,1,paper),ahead=new V();
         actions.push(t=>{
-          if(movie.active&&t>=47&&t<54){
+          if(movie.active){
+            if(t<47||t>=54){jet.scale.setScalar(0);return}
             const lane=i%3-1,upper=i>=3,delay=.32*i;
             const u=Math.max(0,t-47-delay)/(7-delay);
             const turn=(3.2+.61*i)*u+i,bank=sin(turn),swoop=sin(PI*u);
-            jet.position.set(41+6*u+1.67*lane+.56*cos(turn),27+5*u+(upper?2.06:-2.06)+
-              .48*bank+.32*lane*swoop,13-8*u+4.33*lane+(upper?.72:-.72)+.38*swoop*cos(turn));
-            jet.rotation.set(-.24-.21*cos(turn),2.13+.34*bank,.16+.58*bank-.36*swoop,'YXZ');
-            jet.scale.setScalar(1.78*THREE.MathUtils.smoothstep(t-47-delay,0,.33));
+            jet.position.set(9-22*u+1.67*lane+.56*cos(turn),18+7*u+(upper?1.36:-1.36)+
+              .48*bank+.32*lane*swoop,1+23*u+2.33*lane+(upper?.72:-.72)+.38*swoop*cos(turn));
+            jet.rotation.set(-.24-.21*cos(turn),-.76+.34*bank,.16+.58*bank-.36*swoop,'YXZ');
+            jet.scale.setScalar(1.38*THREE.MathUtils.smoothstep(t-47-delay,0,.33)*(1-THREE.MathUtils.smoothstep(u,.88,1)));
             return;
           }
           const u=(t/(10+i*.65)+i*.381)%1;
@@ -18807,10 +18802,8 @@ const LivingVillageLife=(()=>{
         fire.scale.setScalar(THREE.MathUtils.smoothstep(light,.05,.42));
         halo.scale.y=1.32+.09*sin(9*t)+.045*cos(17*t);
         core.scale.y=.47+.076*sin(9*t);
-        if(movie.active&&t>=5&&t<9){
+        if(movie.active&&t>=20&&t<25){
           bounce.position.set(-.43,3.4,-3.62);bounce.distance=6;bounce.intensity=12.4;
-        }else if(movie.active&&t>=96&&t<106&&weights.z>0){
-          bounce.position.set(10,5.42,30.1);bounce.distance=4.7;bounce.intensity=6+.8*sin(3*t);
         }else if(!movie.active||t<36||t>=50){
           bounce.position.set(-6.4,1.32,8.47);bounce.distance=4.35;
           bounce.intensity=light*(5.36+.44*sin(9*t)+.21*sin(17*t));
@@ -19067,7 +19060,6 @@ function updateVisitor(now,dt){
 }
 function frame(now){
   const dt=THREE.MathUtils.clamp((now-last)/1000,0,.08);last=now;
-  if(movie.screening){requestAnimationFrame(frame);return}
   seasons.tick(dt);
   if(movie.active)movie.tick(now);
   else if(!composition){
@@ -19079,6 +19071,7 @@ function frame(now){
     updateVisitor(now,dt);
   }
   else if(composition.opening)draw();
+  if(welcome)previewIsland();
   if(multiplayer)multiplayer(now,dt);
   if(movie.active&&!movie.playing&&!needsRender){
     requestAnimationFrame(frame);return;
@@ -19341,8 +19334,7 @@ onresize=resize;resize();view(restoreVisit());persistVisit();
 // Let the village paint before building the room, then spread uploads over idle turns.
 function idleFrame(){
   return new Promise(resolve=>{
-    if(movie.screening)document.getElementById('screening').addEventListener('close',resolve,{once:true});
-    else if(window.requestIdleCallback)window.requestIdleCallback(resolve,{timeout:90});
+    if(window.requestIdleCallback)window.requestIdleCallback(resolve,{timeout:90});
     else setTimeout(resolve,16);
   });
 }
@@ -19350,11 +19342,36 @@ const hearthWarmup=new Promise(resolve=>requestAnimationFrame(()=>setTimeout(res
   .then(idleFrame).then(()=>oakUnderworld.prepareFilm())
   .catch(error=>console.warn('Hearth preparation unavailable',error));
 hearthWarmup.then(()=>{
-  if(movie.active&&movie.time>=108&&movie.time<126)movie.compose();
+  if(movie.active&&movie.time>=108&&movie.time<129)movie.compose();
 });
-const movieParam=new URLSearchParams(location.search).get('movie');
-if(movieParam==='short')movie.watchShort();
-else if(movieParam==='1')window.villageMovie.start('full');
+function previewIsland(){
+  const distance=181*Math.max(1,.94/cam.aspect);
+  cam.position.set(6+distance*.41,22+distance*.25,8+distance*.88);
+  cam.lookAt(cam.aspect>1.2?-26:6,cam.aspect>1.2?20:56,8);
+  cam.fov=52;cam.updateProjectionMatrix();
+}
+function dismissWelcome(){
+  if(!welcome)return;
+  for(const event of ['pointerdown','wheel','keydown'])window.removeEventListener(event,onWelcomeInput,true);
+  welcome.remove();welcome=null;
+  cam.fov=walking?70:36;cam.updateProjectionMatrix();draw();
+}
+function onWelcomeInput(e){
+  if(!welcome.contains(e.target)&&e.key!=='Tab')dismissWelcome();
+}
+const params=new URLSearchParams(location.search);
+if(['1','short'].includes(params.get('movie')))window.villageMovie.start();
+else if(!params.has('movie')&&params.get('render3d')!=='1'){
+  welcome=document.createElement('section');welcome.id='welcome';
+  welcome.innerHTML=`<article><h2>Magical Treehouse Village <span>— Floating Isle of the Great Oak</span></h2>
+    <p>Follow a lantern home across the sea.</p>
+    <button>▶ Watch the 2:30 Film</button>
+    <button>✦ Enter &amp; Explore the World</button></article>`;
+  document.body.append(welcome);
+  const [watch,enter]=welcome.querySelectorAll('button');
+  watch.onclick=()=>window.villageMovie.start();enter.onclick=dismissWelcome;
+  for(const event of ['pointerdown','wheel','keydown'])window.addEventListener(event,onWelcomeInput,{capture:true,passive:true});
+}
 requestAnimationFrame(now=>{
   frame(now);
   delete document.documentElement.dataset.loading;
