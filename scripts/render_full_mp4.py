@@ -19,11 +19,11 @@ from pathlib import Path
 import numpy as np
 
 ROOT = Path(__file__).resolve().parents[1]
-OUTPUT_MP4 = Path("/Users/kuhn/Desktop/Magical_Treehouse_Village_2min.mp4")
+OUTPUT_MP4 = Path("/Users/kuhn/Desktop/Magical_Treehouse_Village_2m30s.mp4")
 FFMPEG = "/opt/homebrew/bin/ffmpeg"
 FPS = 30
-DURATION = 120.0
-TOTAL_FRAMES = int(FPS * DURATION)  # 3,600 frames
+DURATION = 150.0
+TOTAL_FRAMES = int(FPS * DURATION)  # 4,500 frames
 WIDTH, HEIGHT = 1280, 720
 WORKERS = 2
 
@@ -177,6 +177,27 @@ def synthesize_full_score(wav_path: Path, duration: float = DURATION, sr: int = 
         sig = amp * env * flute
         left[i0:i1] += sig * 0.55
         right[i0:i1] += sig * 0.45
+
+    # 3b. Synchronized resonant bronze Sky-Bell chimes at 96.0s (1:36) and 102.0s (1:42)
+    for bell_t in (96.0, 102.0):
+        dur_s = 7.8
+        i0 = int(bell_t * sr)
+        i1 = min(n, int((bell_t + dur_s) * sr))
+        if i0 < i1:
+            st = t[i0:i1] - bell_t
+            f0 = midi_to_hz(57)  # A3 warm resonant bronze temple bell
+            atk = 1.0 - np.exp(-st / 0.012)
+            # Inharmonic bronze bell partials (hum, prime, minor third, fifth, nominal)
+            bell = (
+                0.50 * np.sin(2 * math.pi * (f0 * 0.50) * st) * np.exp(-st / 4.2)
+                + 0.42 * np.sin(2 * math.pi * f0 * st) * np.exp(-st / 3.1)
+                + 0.22 * np.sin(2 * math.pi * (f0 * 1.19) * st) * np.exp(-st / 2.2)
+                + 0.16 * np.sin(2 * math.pi * (f0 * 1.50) * st) * np.exp(-st / 1.7)
+                + 0.14 * np.sin(2 * math.pi * (f0 * 2.00) * st) * np.exp(-st / 1.3)
+            )
+            sig = 0.22 * atk * bell
+            left[i0:i1] += sig * 0.46
+            right[i0:i1] += sig * 0.54
 
     # 4. Warm stereo reverb tail
     for delay_ms, decay in [(150, 0.24), (285, 0.16), (430, 0.10)]:

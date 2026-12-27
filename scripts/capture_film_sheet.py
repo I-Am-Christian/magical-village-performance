@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Capture an 8-panel HUD-free contact sheet covering the 2-min film AND 360°/top-down/villager angles."""
+"""Capture an 8-panel HUD-free contact sheet covering the 2:30 (150s) Feature Film AND 360°/top-down views."""
 from __future__ import annotations
 
 import argparse
@@ -10,21 +10,18 @@ from playwright.sync_api import sync_playwright
 
 ROOT = Path(__file__).resolve().parents[1]
 
-# 5 key film moments (auto-scaled to full film duration) + 3 explicit 360° inspection angles
 FILM_SHOTS = [
-    ("Film 0:04 · Ocean Approach Opening", "panel1_ocean_open", "full", 0.035),
-    ("Film 0:22 · Island Wonders & Villagers", "panel2_spring_villagers", "full", 0.18),
-    ("Film 0:46 · Treehouses, Broom Rider & Sky", "panel3_summer_broom", "full", 0.38),
-    ("Film 1:18 · Autumn Waterline & Beacon", "panel4_autumn_river", "full", 0.65),
-    ("Film 1:42 · Oak Underworld / Lantern Finale", "panel5_winter_hearth", "full", 0.85),
+    ("0:05 · Ocean Horizon Opening", "p1_ocean", 5.0),
+    ("0:34 · Bridge, Clay-Chibi Kids & Puppy", "p2_bridge", 34.0),
+    ("1:02 · Broom Rider & Clear Balloons", "p3_broom", 62.0),
+    ("1:36 · Autumn Waterfall & Bell", "p4_autumn", 96.0),
+    ("1:58 · Magical Oak Underworld Hearth", "p5_hearth", 118.0),
+    ("2:29 · Full Crown & 19 Lanterns Finale", "p6_finale", 149.0),
 ]
 
-# Explicit 360° world-craft inspection views (back/north, top-down canopy, close-up villagers)
-# Captured via orbit camera helper when available, falling back to film timestamps
 INSPECT_VIEWS = [
-    ("360° Back/North Side View", "panel6_back_view", "back"),
-    ("360° Top-Down Canopy Aerial", "panel7_topdown_canopy", "top"),
-    ("30s Short · Crystal-Clear Grand View", "panel8_short_grand", "short"),
+    ("360° Back / North Cliffside View", "p7_back_view", "back"),
+    ("360° Top-Down Lush Canopy Aerial", "p8_topdown", "top"),
 ]
 
 
@@ -44,63 +41,49 @@ def capture(out_dir: Path, sheet_path: Path) -> None:
         page.wait_for_timeout(800)
 
         page.evaluate("window.villageMovie.start('full'); window.villageMovie.setHud && window.villageMovie.setHud(false);")
-        full_dur = float(page.evaluate("window.villageMovie.getState().duration || 120"))
+        full_dur = float(page.evaluate("window.villageMovie.getState().duration || 150"))
         # Warm up Oak Underworld hearth interior
         page.evaluate(
             "async (t) => { await window.villageMovie.seek(t); window.villageMovie.setHud && window.villageMovie.setHud(false); }",
-            round(full_dur * 0.80, 2),
+            min(118.0, round(full_dur * 0.78, 2)),
         )
 
-        # Capture 5 Film panels
-        for title, name, _cut, frac in FILM_SHOTS:
-            t = round(full_dur * frac, 2)
+        for title, name, t_raw in FILM_SHOTS:
+            t = min(full_dur - 0.5, t_raw)
             page.evaluate(
                 "async (t) => { await window.villageMovie.seek(t); window.villageMovie.setHud && window.villageMovie.setHud(false); }",
                 t,
             )
-            page.wait_for_timeout(150)
-            page.screenshot(path=str(out_dir / f"{name}.jpg"), type="jpeg", quality=86)
-            labels.append((f"{title} ({t:.1f}s/{int(full_dur)}s)", name))
-
-        # Capture 360° Back/North & Top-Down Canopy panels (using film stop + orbit view or film fallback)
-        page.evaluate("window.villageMovie.stop();")
-        page.wait_for_timeout(200)
-        for title, name, mode in INSPECT_VIEWS:
-            if mode == "short":
-                page.evaluate("window.villageMovie.start('short'); window.villageMovie.setHud && window.villageMovie.setHud(false);")
-                page.evaluate("async () => { await window.villageMovie.seek(18.0); window.villageMovie.setHud && window.villageMovie.setHud(false); }")
-                page.wait_for_timeout(150)
-            else:
-                # Hide HUD overlays and drag orbit camera to inspect back & top-down canopy
-                page.evaluate(
-                    """(mode) => {
-                        for (const el of document.querySelectorAll('#hud, #controls, .hud, .sky-clock, #title, header')) {
-                            el.dataset._oldVis = el.style.visibility;
-                            el.style.visibility = 'hidden';
-                        }
-                        if (window.villageInspectView) {
-                            window.villageInspectView(mode);
-                        }
-                    }""",
-                    mode,
-                )
-                # If no explicit helper, smoothly drag canvas to rotate to back (180 deg) or top-down
-                has_helper = page.evaluate("Boolean(window.villageInspectView)")
-                if not has_helper:
-                    page.mouse.move(480, 270)
-                    page.mouse.down()
-                    if mode == "back":
-                        page.mouse.move(480 + 360, 270, steps=12)
-                    else:  # top-down aerial
-                        page.mouse.move(480, 270 + 220, steps=12)
-                    page.mouse.up()
-                    page.mouse.wheel(0, 320)
-                page.wait_for_timeout(350)
+            page.wait_for_timeout(140)
             page.screenshot(path=str(out_dir / f"{name}.jpg"), type="jpeg", quality=86)
             labels.append((title, name))
 
         page.evaluate("window.villageMovie.stop();")
-        page.wait_for_timeout(150)
+        page.wait_for_timeout(200)
+        for title, name, mode in INSPECT_VIEWS:
+            page.evaluate(
+                """(mode) => {
+                    for (const el of document.querySelectorAll('#hud, #controls, .hud, .sky-clock, #title, header, #welcome')) {
+                        el.style.visibility = 'hidden';
+                    }
+                    if (window.villageInspectView) window.villageInspectView(mode);
+                }""",
+                mode,
+            )
+            has_helper = page.evaluate("Boolean(window.villageInspectView)")
+            if not has_helper:
+                page.mouse.move(480, 270)
+                page.mouse.down()
+                if mode == "back":
+                    page.mouse.move(480 + 360, 270, steps=12)
+                else:
+                    page.mouse.move(480, 270 + 220, steps=12)
+                page.mouse.up()
+                page.mouse.wheel(0, 320)
+            page.wait_for_timeout(320)
+            page.screenshot(path=str(out_dir / f"{name}.jpg"), type="jpeg", quality=86)
+            labels.append((title, name))
+
         browser.close()
 
     if errors:
@@ -114,7 +97,7 @@ def capture(out_dir: Path, sheet_path: Path) -> None:
         im = Image.open(out_dir / f"{name}.jpg").resize((960, 540))
         ox, oy = (i % 2) * 960, (i // 2) * 540
         sheet.paste(im, (ox, oy))
-        draw.rectangle([ox + 12, oy + 10, ox + 520, oy + 36], fill=(14, 14, 18))
+        draw.rectangle([ox + 12, oy + 10, ox + 500, oy + 36], fill=(14, 14, 18))
         draw.text((ox + 20, oy + 16), label, fill=(255, 238, 196))
 
     sheet_path.parent.mkdir(parents=True, exist_ok=True)
@@ -122,13 +105,13 @@ def capture(out_dir: Path, sheet_path: Path) -> None:
     size = sheet_path.stat().st_size
     if size < 30_000:
         raise RuntimeError(f"Captured contact sheet too small ({size} bytes): {sheet_path}")
-    print(f"Captured 8-panel 360°+Film contact sheet (full={full_dur:.0f}s + 30s): {sheet_path} ({size:,} bytes, 0 errors)")
+    print(f"Captured 8-panel 2:30+360° contact sheet (dur={full_dur:.0f}s): {sheet_path} ({size:,} bytes, 0 errors)")
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Capture HUD-free 8-panel 360° + Film contact sheet.")
-    parser.add_argument("--out-dir", type=Path, required=True, help="Directory for individual frame JPEGs.")
-    parser.add_argument("--sheet", type=Path, required=True, help="Output path for the 2x4 contact sheet JPEG.")
+    parser = argparse.ArgumentParser(description="Capture HUD-free 8-panel 2:30 Film + 360° contact sheet.")
+    parser.add_argument("--out-dir", type=Path, required=True)
+    parser.add_argument("--sheet", type=Path, required=True)
     args = parser.parse_args()
     capture(args.out_dir, args.sheet)
     return 0

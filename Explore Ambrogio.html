@@ -10084,6 +10084,61 @@ function acknowledge(head,t,phase,available=1){
   }
   return weight*smooth(Math.sin(t*(.81+.12*Math.cos(phase))+phase),.54,.93);
 }
+// Both the instanced villagers and the hearth puppets use this sculpt.
+const clayDoll=(()=>{
+  const peach=new THREE.SphereGeometry(.5,64,40),v=peach.attributes.position,colors=[];
+  // Full cheeks and a softly squared jaw. Bake the blush into the skin, including its falloff.
+  for(let i=0;i<v.count;i++){
+    const x=2*v.getX(i),y=2*v.getY(i),z=2*v.getZ(i);
+    const round=u=>.5*u*(1.22-.22*u*u);
+    const blush=z>0?Math.exp(-(((Math.abs(x)-.52)/.23)**2+((y+.25)/.16)**2)):0;
+    v.setXYZ(i,round(x),round(y),round(z)+.012*blush);
+    colors.push(1,1-.59*blush,1-.42*blush);
+  }
+  peach.computeVertexNormals();
+  peach.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
+  const ball=new THREE.SphereGeometry(.5,24,16);
+  const arc=new THREE.TorusGeometry(.057,.006,8,24,Math.PI);
+  const matte=new THREE.MeshStandardMaterial({roughness:.78});
+  const skin=new THREE.MeshStandardMaterial({roughness:.68,metalness:0,emissive:0x512719});
+  const cheeks=skin.clone();cheeks.vertexColors=true;
+  const glass=new THREE.MeshStandardMaterial({roughness:.08});
+  const patent=new THREE.MeshStandardMaterial({roughness:.18});
+  const glint=new THREE.MeshBasicMaterial({toneMapped:false});
+  for(const m of [matte,skin,cheeks,glass,patent,glint])seasonalMaterials.add(m);
+  function eye(add,parent,x,y,z){
+    const pivot=new THREE.Group();parent.add(pivot);pivot.position.set(x,y,z);
+    add(pivot,ball,0x160e12,0,0,0,.112,.121,.068,glass);
+    add(pivot,arc,0x361c1c,0,.005,.005,1,.99,1,matte);
+    add(pivot,ball,0xffffff,-.018,.023,.029,.027,.027,.014,glint);
+    add(pivot,ball,0xffffff,.021,-.016,.031,.012,.012,.008,glint);
+    return pivot;
+  }
+  function face(add,p,tone,hair){
+    const eyes=[],brows=[],smile=new THREE.Group();
+    add(p,peach,tone,0,0,0,.536,.49,.47,cheeks);
+    add(p,ball,tone,0,-.058,.232,.042,.034,.036,skin);
+    add(p,ball,hair,0,.093,-.061,.577,.406,.508,matte);
+    add(p,ball,hair,0,-.011,-.127,.56,.44,.355,matte);
+    for(let k=-2;k<=2;k++)
+      add(p,ball,hair,k*.075,.175-.008*k*k,.179-.014*k*k,.136,.147,.119,matte).rotation.z=.18*k-.19;
+    for(const s of [-1,1]){
+      add(p,ball,tone,s*.261,-.045,.012,.079,.107,.083,skin);
+      add(p,ball,hair,s*.237,.062,.089,.09,.23,.13,matte).rotation.z=s*.25;
+      const e=eye(add,p,s*.101,-.014,.23);
+      e.rotation.y=s*.22;eyes.push(e);
+      const brow=add(p,arc,hair,s*.104,.064,.226,.65,.25,.85,matte);
+      brow.rotation.y=s*.18;brows.push(brow);
+    }
+    p.add(smile);smile.position.set(0,-.115,.224);
+    smile.rotation.x=.31;
+    add(smile,ball,0x521c21,0,0,0,.131,.067,.022,matte);
+    add(smile,ball,0xff7972,0,-.016,.009,.082,.029,.011,matte);
+    add(smile,ball,0xfff1d9,0,.017,.009,.1,.02,.01,matte);
+    return {eyes,brows,smile};
+  }
+  return {ball,skin,matte,patent,glass,glint,eye,face};
+})();
 function makeOakUnderworld(){
   const V=THREE.Vector3,center=new V(220,80,-220),inside=new THREE.Scene();
   const {sin,cos,PI}=Math,room=new THREE.Group(),entry=new THREE.Group();
@@ -10645,9 +10700,16 @@ function makeOakUnderworld(){
     const toast=joint(room,0,.974,0),hands=joint(toast,0,-.974,0);
     const greeting=joint(room,-.18,.974,0),freeHand=joint(greeting,.18,-.974,0);
     yield;
+    function dollPart(p,g,color,x,y,z,w,h,d,finish){
+      const key=finish.id+'/'+color;
+      if(!materials.has(key)){
+        const m=finish.clone();m.color.set(color);materials.set(key,m);
+      }
+      return piece(p,g,materials.get(key),x,y,z,w,h,d);
+    }
     function reader(p,host){
-      const skin=host?0xb57246:0xe4ad78,hair=host?bark:0x853e23,coat=host?0x53736a:0xba4832;
-      piece(p,new THREE.LatheGeometry([[.224,.552],[.236,.619],[.196,.746],[.226,.922],[.193,.98],[.09,1.047]].map(v=>new THREE.Vector2(...v)),24),coat,0,0,0,1,1,.81);
+      const skin=host?0xb57246:0xe4ad78,hair=host?0x442521:0x853e23,coat=host?0x53736a:0xba4832;
+      piece(p,new THREE.LatheGeometry([[.25,.552],[.264,.59],[.234,.746],[.226,.922],[.193,.98],[.09,1.047]].map(v=>new THREE.Vector2(...v)),24),coat,0,0,0,1,1,.81);
       round(p,skin,0,1.056,.014,.083,.166);
       for(let k=-2;k<=2;k++){
         const x=.086*k;
@@ -10661,53 +10723,32 @@ function makeOakUnderworld(){
       if(host)p.add(greeting);
       const pivot=host?nod:reply;
       p.add(pivot);
-      const face=joint(pivot,0,-1.06,0);
-      orb(face,skin,0,1.237,.065,.187,.221,.18);
-      orb(face,skin,0,1.148,.101,.144,.119,.126);
+      const face=joint(pivot,0,.296,.035);
+      face.scale.setScalar(1.46);
+      Object.assign(pivot.userData,clayDoll.face(dollPart,face,skin,hair));
       orb(p,host?0xb44a32:0x306964,0,1.021,0,.208,.064,.174);
-      orb(face,hair,0,1.349,.018,.206,.159,.194);
-      orb(face,hair,0,1.221,-.062,.19,.198,.134);
-      for(let j=-3;j<=3;j++){
-        orb(face,hair,j*.047,1.387-.006*j*j,.154-.006*j*j,.047,.087,.046).rotation.z=-.65+.08*j;
-        orb(p,coat,j*.053,.643,.132-.005*j*j,.048,.104,.044).rotation.z=.09*j;
-      }
-      const smile=joint(face,0,1.145,0);
-      vine(smile,0x70342b,.008,[-.054,.013,.228],[0,-.009,.234],[.054,.013,.228]);
-      pivot.userData.smile=smile;
-      if(host)orb(face,hair,0,1.443,-.126,.112,.103,.111);
-      else{
+      for(let j=-3;j<=3;j++)orb(p,coat,j*.053,.643,.132-.005*j*j,.048,.104,.044).rotation.z=.09*j;
+      if(host){
+        orb(face,hair,0,.268,-.126,.134,.118,.133);
+        ring(face,brass,0,.225,-.126,.127,.012).rotation.x=PI/2;
+      }else{
+        orb(face,0x305b55,.028,.265,-.036,.308,.104,.28).rotation.z=-.18;
+        orb(face,brass,.051,.369,-.036,.03,.021,.03);
         p.add(toast);
         const story=joint(hands,0,.884,.406);
         story.rotation.x=-.79;
         book(story,0,0,0,true);
         light(story,0,.106,0,.31,.83,0xffc56d);
       }
-      orb(face,skin,0,1.195,.241,.016,.014,.012);
-      if(!host){
-        orb(face,0x305b55,.028,1.448,-.014,.224,.088,.205).rotation.z=-.18;
-        orb(face,brass,.051,1.536,-.014,.025,.016,.026);
-      }
       for(const s of [-1,1]){
         const shoulder=orb(p,coat,s*.175,.949,.028,.104,.105,.106);
         shoulder.userData.moving=true;
         pivot.userData.shoulders??=[];pivot.userData.shoulders.push(shoulder);
         vine(p,linen,.032,[s*.15,1.054,.068],[s*.083,.978,.163],[0,.916,.184]);
-        orb(face,hair,s*.151,1.306,.142,.046,.103,.049).rotation.z=s*.31;
-        orb(face,hair,s*.075,1.263,.225,.038,.008,.009).rotation.z=s*.17;
-        orb(face,skin,s*.105,1.179,.163,.087,.071,.055);
-        if(!host)for(let j=0;j<3;j++)
-          orb(face,hair,s*(.147+.017*j),1.34-.038*j,.123-.021*j,.049,.068,.044).rotation.z=s*.54;
-        if(host)ring(face,brass,s*.186,1.17,.081,.027,.006);
-        orb(face,host?0xd97b67:0xf79c89,s*.115,1.179,.211,.042,.021,.008);
-        if(host)for(let k=0;k<5;k++)
-          orb(face,k===4?brass:hair,s*(.172+.014*cos(k*PI)),1.264-.059*k,.072,.044,.054,.046);
-        orb(face,skin,s*.179,1.216,.044,.035,.046,.041);
-        const eye=orb(face,iron,s*.074,1.221,.232,.026,.032,.013);
-        orb(eye,china,-.24,.3,.91,.36,.31,.18);
-        orb(eye,china,.28,-.29,.91,.14,.13,.13);
-        pivot.userData.eyes??=[];pivot.userData.eyes.push(eye);
+        if(host)ring(face,brass,s*.267,-.113,.055,.031,.007);
+        orb(face,hair,s*.235,-.016,-.067,.073,.194,.145);
         vine(p,0x423937,.087,[s*.113,.558,0],[s*.122,.486,.33],[s*.13,.098,.37]);
-        orb(p,bark,s*.13,.071,.442,.096,.071,.164);
+        dollPart(p,clayDoll.ball,0x382525,s*.13,.071,.442,.215,.142,.35,clayDoll.patent);
         const hand=host?[s*.08,.773,.445]:[s*.108,.853,.397];
         if(host&&s>0){
           vine(p,coat,.075,[.18,.974,0],[.248,.86,.08],[.266,.753,.19]);
@@ -10882,7 +10923,7 @@ function makeOakUnderworld(){
           shoulder.position.y=.949+.012*sin(3*t)+.038*chuckle*Math.abs(sin(8*t))+.026*glance;
         p.position.z=.038*chuckle+.028*glance;
         p.position.y=1.06+.024*chuckle*Math.abs(sin(8*t))+.009*sin(2.8*t+(p===nod?0:1.7));
-        for(const eye of p.userData.eyes)eye.scale.y=.003+.029*ease(blink+.13*eye.position.x,.02,.124)*(1-.62*chuckle);
+        for(const eye of p.userData.eyes)eye.scale.y=.094+.906*ease(blink+.13*eye.position.x,.02,.124)*(1-.62*chuckle);
       }
       const lift=film?ease(phase,-2.4,-1.19)*(1-ease(phase,1.1,2.48)):tilt;
       const settle=.012*sin(phase*4.2)*tilt;
@@ -15559,8 +15600,7 @@ const LivingVillageLife=(()=>{
   const {sin,cos,PI,atan2}=Math,tau=2*PI;
   const fixed=new THREE.Group(),moving=new THREE.Group(),actions=[],batches=new Map();
   const clay=new THREE.MeshLambertMaterial({flatShading:true});
-  const portrait=new THREE.SphereGeometry(.5,20,14),complexion=new THREE.MeshLambertMaterial({emissive:0x673e2b});
-  seasonalMaterials.add(complexion); // Keep faces clear under hats.
+  const {ball:portrait,skin:complexion,patent}=clayDoll;
   const cube=new THREE.BoxGeometry(),egg=new THREE.SphereGeometry(.5,8,6);
   const drum=new THREE.CylinderGeometry(.5,.5,1,10),cone=new THREE.ConeGeometry(.5,1,10);
   const hem=new THREE.CylinderGeometry(.36,.5,1,12);
@@ -15672,13 +15712,18 @@ const LivingVillageLife=(()=>{
   const coats=[jade,0xb54b36,0x4d6991,0xeaa13e,0x897195,0x718740,0x287078];
   let serial=0;
   const satin=new THREE.MeshLambertMaterial();
-  const coatForm=new THREE.LatheGeometry([[.23,.002],[.24,.1],[.204,.24],[.235,.43],[.23,.51],[.19,.57],[.102,.63],[0,.64]].map(([r,y])=>new THREE.Vector2(r,y)),20);
+  const coatForm=new THREE.LatheGeometry([[.265,.002],[.287,.041],[.262,.24],[.235,.43],[.23,.51],[.19,.57],[.102,.63],[0,.64]].map(([r,y])=>new THREE.Vector2(r,y)),20);
   const taper=new THREE.CylinderGeometry(.51,.38,1,14);
+  const bezel=new THREE.TorusGeometry(.101,.012,10,40);
+  const brassRim=new THREE.MeshStandardMaterial({metalness:.52,roughness:.29,userData:{noSnow:true}});
+  const cape=new THREE.CylinderGeometry(.18,.36,.66,28);
+  const bellSleeve=new THREE.CylinderGeometry(.078,.112,.195,24);
   function person(parent,role,posed=false,robe){
     const id=serial++,coat=robe??coats[id%7],trim=coats[(id+3)%7],skin=[0xf3be8e,0xd79b69,0xffcea2][id%3];
     const child=role==='child',pray=role==='pray',row=role==='row',seated=row||role==='paint';
-    const root=joint(parent),body=joint(root,0,.62),head=joint(body,0,.81,.025);
-    const eyes=[],brows=[];
+    const root=joint(parent),body=joint(root,0,.62),head=joint(body,0,1.012,.025);
+    const hair=[0x392323,0x663526,0x2c2024,0x854429][id%4];
+    const {eyes,brows,smile}=clayDoll.face(part,head,skin,hair);
     const scarf=joint(body,-.15,.61,.18);
     if(child||role==='pilot'||id%3===0){
       oval(body,red,0,.608,0,.517,.149,.468);
@@ -15688,8 +15733,7 @@ const LivingVillageLife=(()=>{
       }else oval(scarf,red,0,-.14,.049,.143,.361,.087);
       oval(scarf,honey,0,-.251,.074,.118,.032,.046);
     }
-    head.scale.set(child?1.03:.91,child?1.12:1.01,child?1.03:.94);
-    head.position.y=.882;
+    head.scale.setScalar(child?1.88:1.74);
     part(body,drum,skin,0,.676,0,.184,.216,.178,complexion);
     root.scale.setScalar(child?.79:seated?1:.94+.034*(id%5));
     part(body,coatForm,coat,0,0,0,1.08,1,.85,satin);
@@ -15699,11 +15743,20 @@ const LivingVillageLife=(()=>{
       oval(scarf,honey,0,-.025,.077,.076,.076,.041);
     }
     box(body,honey,.105,.18,.259,.086,.066,.032);
-    if(role==='wave'||role==='watch'){
-      beam(body,wood,-.19,.626,.155,.23,.14,.24,.052);
-      box(body,wood,.24,.12,.21,.25,.22,.105);
-      box(body,honey,.24,.16,.273,.255,.103,.035);
-      oval(body,red,.24,.12,.296,.055,.055,.02);
+    if(child||role==='watch'||role==='wave'||role==='walk'&&id%3===0){
+      beam(body,wood,-.19,.567,.172,.014,.345,.25,.053,satin);
+      beam(body,wood,.014,.345,.25,.22,.123,.254,.053,satin);
+      const bag=joint(body,.207,.129,.252);
+      part(bag,portrait,wood,0,0,0,.318,.28,.164,satin);
+      part(bag,portrait,0xab6036,0,.034,.045,.31,.16,.104,satin);
+      part(bag,portrait,0xffc461,0,.003,.102,.056,.056,.025,brassRim);
+      const scroll=joint(bag,.071,.151,0);scroll.rotation.z=-.34;
+      post(scroll,linen,0,0,0,.073,.22);
+      post(scroll,red,0,.042,0,.076,.026);
+      post(scroll,wood,0,.111,0,.037,.004);
+      part(bag,portrait,0xff5234,-.103,.101,.053,.094,.111,.092,clayDoll.glass);
+      part(bag,portrait,0xff9b47,-.103,.096,.063,.078,.078,.087,clayDoll.glint);
+      post(bag,honey,-.103,.163,.053,.052,.037);
     }
     post(body,trim,0,.18,0,.524,.079);
     if(id%3===1||role==='baker'||role==='paint')box(body,linen,0,.19,.207,.34,.53,.042);
@@ -15719,52 +15772,51 @@ const LivingVillageLife=(()=>{
       }
       for(const s of [-1,1])box(body,trim,-.167+.055*s,.067,.239,.064,.21,.036).rotation.z=.31*s;
     }
-    part(head,portrait,skin,0,0,0,.509,.49,.463,complexion);
-    part(head,portrait,skin,0,-.056,.224,.032,.026,.021,complexion);
-    for(let k=-2;k<=2;k++)
-      oval(head,id%3?bark:0x783e29,.071*k,.147-.01*k*k+.024*sin(k+id),.155-.012*k*k,.121,.131,.094).rotation.z=.45+.18*k;
-    part(head,portrait,skin,0,-.103,.048,.38,.273,.331,complexion);
-    part(head,portrait,bark,0,.094,-.046,.525,.398,.474,satin);
+    const goggles=role==='pilot'||child&&id%2===0||role==='watch';
+    const puffs=child&&goggles||role==='wave';
     for(const s of [-1,1]){
       beam(body,linen,s*.16,.624,.16,0,.45,.216,.064);
-      brows.push(oval(head,bark,s*.09,.061,.211,.083,.014,.022));
-      oval(head,id%2?0x63352a:0x57322a,s*.163,.137,.133,.098,.154,.104).rotation.z=s*.44;
-      oval(head,bark,s*.195,.071,.104,.084,.208,.098).rotation.z=s*.26;
-      const eye=joint(head,s*.089,-.007,.209);eyes.push(eye);
-      part(eye,portrait,id%3?0x512c26:0x325452,0,0,0,.071,.089,.039);
-      part(eye,portrait,0x201725,0,.004,.011,.057,.072,.023);
-      part(eye,egg,0xfff6e5,-.01,.016,.023,.025,.025,.012,gardenGlass);
-      oval(eye,0xffefda,.012,-.018,.021,.011,.011,.009);
-      part(head,portrait,skin,s*.239,-.038,0,.066,.102,.067,complexion);
-      part(head,portrait,0xf18c7a,s*.132,-.062,.192,.079,.039,.017,complexion);
-      beam(head,0x873e32,0,-.112,.223,s*.032,-.108,.22,.012);
-      beam(head,0x873e32,s*.032,-.108,.22,s*.052,-.091,.216,.011);
-      if(id%4===1||role==='pilot'||child&&id%2){
-        const braid=joint(head,s*.214,.031,.04);
-        for(let k=0;k<5;k++)part(braid,portrait,k===4?red:bark,s*.022*cos(k*PI),-.069*k,0,.117-.011*k,.12,.107);
+      if(child||role==='pilot'||id%3===0)
+        part(body,portrait,red,s*.076,.508,.222,.177,.109,.09,satin).rotation.z=s*.38;
+      if(puffs){
+        const puff=joint(head,s*.314,.017,-.092);
+        part(puff,portrait,hair,s*.018,0,0,.304,.336,.306,satin);
+        for(let j=-1;j<=1;j++)
+          part(puff,portrait,hair,s*(.033-.022*j*j),.077*j,.046,.252,.174,.233,satin).rotation.z=s*.37*j;
+        part(puff,portrait,red,-s*.059,.093,.087,.076,.119,.078,satin);
+      }else if(role==='pilot'||child||id%4===1){
+        const braid=joint(head,s*.253,.031,.04);
+        for(let k=0;k<5;k++)part(braid,portrait,k===4?red:hair,s*.022*cos(k*PI),-.069*k,0,.117-.011*k,.12,.107,satin);
         actions.push(t=>braid.rotation.x=.24*sin(5*t+id+s));
+      }else part(head,portrait,hair,s*.226,-.026,-.071,.151,.38,.29,satin);
+      if(goggles){
+        const lens=joint(head,s*.119,.242,.17);
+        lens.rotation.set(-.61,s*.29,0);
+        part(lens,bezel,0xffc570,0,0,0,1,1,1,brassRim);
+        part(lens,portrait,0x405359,0,0,0,.198,.198,.053,clayDoll.glass);
+        part(lens,portrait,0xffeacf,-.034,.048,.022,.065,.013,.01,clayDoll.glint).rotation.z=.44;
+        beam(head,wood,s*.21,.232,.125,s*.283,.109,-.049,.036,satin);
       }
     }
-    if(role==='pilot'||child&&id%2===0){
-      part(head,portrait,role==='pilot'?red:trim,.035,.245,-.035,.568,.212,.526).rotation.z=-.22;
-      oval(head,honey,.056,.352,-.035,.069,.049,.071);
-      part(body,hem,trim,0,-.044,0,.62,.064,.503);
-    }else if(row||(role==='vendor'&&id%2)||(id%4===0&&role!=='baker'&&role!=='wave')){
-      part(head,cone,0xe6ad58,0,.28,0,.78,.27,.78);
-      for(let j=0;j<4;j++)post(head,j===3?trim:honey,0,.16+j*.04,0,.75-j*.115,.022);
-      box(head,trim,-.23,.1,-.14,.067,.29,.03).rotation.z=-.43;
+    if(child||role==='pilot'||id%3===0)part(body,portrait,0xa32c25,0,.51,.26,.081,.088,.073,satin);
+    if(goggles)part(head,portrait,honey,0,.245,.203,.085,.025,.03,brassRim);
+    if(role==='pilot'||child&&!goggles){
+      part(head,portrait,role==='pilot'?red:trim,.035,.273,-.064,.593,.205,.52,satin).rotation.z=-.22;
+      part(head,portrait,honey,.056,.373,-.064,.069,.049,.071,satin);
+    }else if(role==='baker'){
+      post(head,linen,0,.254,0,.482,.142);
+      for(let j=-1;j<=1;j++)part(head,portrait,linen,j*.133,.341-.021*j*j,0,.269,.211,.42,satin);
+    }else if(!goggles&&!puffs){
+      if(row||role==='vendor'||id%4===0){
+        part(head,portrait,0xf3c26d,0,.209,0,.78,.063,.76,satin);
+        part(head,portrait,0xe6ad58,0,.257,0,.51,.226,.51,satin);
+        post(head,trim,0,.251,0,.517,.042);
+      }else part(head,portrait,hair,0,.258,-.143,.249,.234,.246,satin);
     }
-    else if(id%2)oval(head,bark,0,.249,-.119,.22,.21,.22);
-    else oval(head,trim,0,.195,-.031,.52,.248,.49);
-    if(role==='baker'){
-      post(head,linen,0,.231,0,.456,.142);
-      for(let j=-1;j<=1;j++)oval(head,linen,j*.133,.328-.021*j*j,0,.269,.211,.42);
-    }else if(id%3===2){
-      part(body,cone,trim,0,.58,0,.74,.31,.56);
-      box(body,trim,-.17,.42,.21,.13,.44,.07).rotation.z=-.25;
-    }
+    if(id%3===2||role==='pilot')
+      part(body,cape,red,0,.313,-.202,1,1,.35,satin).rotation.x=.31;
     const limbs=[];
-    root.userData={body,head,limbs,role};
+    root.userData={body,head,limbs,role,smile};
     for(const s of [-1,1]){
       const hip=joint(root,s*.122,.62),arm=joint(body,s*.272,.543,0);
       const knee=joint(hip,0,-.267,0),elbow=joint(arm,0,-.255,0);
@@ -15772,18 +15824,20 @@ const LivingVillageLife=(()=>{
       part(knee,portrait,0x393746,0,0,0,.15,.15,.15,satin);
       part(knee,taper,0x393746,0,-.139,0,.151,.284,.153,satin);
       const ankle=joint(knee,0,-.284,0);
-      part(ankle,portrait,bark,0,0,.049,.171,.148,.274,satin);
+      part(ankle,portrait,0x302128,0,0,.049,.213,.148,.321,patent);
+      part(ankle,portrait,0x492c29,0,.051,-.008,.194,.148,.183,patent);
+      part(ankle,portrait,honey,s*.084,.061,.043,.037,.038,.046,brassRim);
       part(arm,portrait,coat,-s*.024,-.013,0,.204,.193,.199,satin);
       part(arm,taper,coat,0,-.128,0,.194,.259,.193,satin);
       if(child||role==='pilot')part(arm,hem,trim,0,-.188,0,.203,.041,.219);
       part(elbow,portrait,coat,0,0,0,.156,.152,.157,satin);
-      part(elbow,taper,coat,0,-.088,0,.16,.19,.164,satin);
-      post(elbow,linen,0,-.18,0,.172,.062);
-      post(elbow,trim,0,-.136,0,.183,.028);
+      part(elbow,bellSleeve,coat,0,-.088,0,1,1,1,satin);
+      post(elbow,linen,0,-.18,0,.218,.044);
+      post(elbow,trim,0,-.136,0,.216,.028);
       if(role==='baker')beam(body,linen,0,.19,-.23,s*.18,-.05,-.28,.044);
       if(role==='baker'||role==='wave'||role==='pilot'||child){
         const palm=joint(elbow,0,-.19,0);
-        oval(palm,skin,0,-.049,0,.136,.119,.108);
+        part(palm,portrait,skin,0,-.049,0,.136,.119,.108,complexion);
         const fingers=joint(palm,0,-.081,.014);
         actions.push(t=>fingers.rotation.x=-.41+.33*sin(4*t+id+s));
         if(child||role==='wave')actions.push(t=>{
@@ -15791,14 +15845,13 @@ const LivingVillageLife=(()=>{
           palm.rotation.z=child?s*.22*sin(9*t+id*2.38-.54):.32*sin(8*t+id);
         });
         beam(body,trim,s*.18,.61,.161,s*.032,.425,.22,.038);
-        part(elbow,hem,coat,0,-.105,0,.203,.114,.201);
-        post(elbow,honey,0,-.168,0,.181,.016);
-        oval(palm,skin,-s*.063,-.045,.034,.064,.091,.068).rotation.z=-s*.54;
-        for(let k=-1;k<=1;k++)oval(fingers,skin,k*.039,-.032,.005,.042,.092-.014*k*k,.053).rotation.z=k*.17;
+        post(elbow,honey,0,-.168,0,.222,.016);
+        part(palm,portrait,skin,-s*.063,-.045,.034,.064,.091,.068,complexion).rotation.z=-s*.54;
+        for(let k=-1;k<=1;k++)part(fingers,portrait,skin,k*.039,-.032,.005,.042,.092-.014*k*k,.053,complexion).rotation.z=k*.17;
       }else{
-        oval(elbow,skin,0,-.229,0,.127,.118,.099);
-        for(let k=-1;k<=1;k++)oval(elbow,skin,k*.037,-.281,.018,.041,.078-.012*k*k,.052).rotation.x=-.38;
-        oval(elbow,skin,-s*.057,-.243,.031,.061,.088,.062).rotation.z=-s*.53;
+        part(elbow,portrait,skin,0,-.229,0,.127,.118,.099,complexion);
+        for(let k=-1;k<=1;k++)part(elbow,portrait,skin,k*.037,-.281,.018,.041,.078-.012*k*k,.052,complexion).rotation.x=-.38;
+        part(elbow,portrait,skin,-s*.057,-.243,.031,.061,.088,.062,complexion).rotation.z=-s*.53;
       }
       if(seated){hip.rotation.x=-PI/2;knee.rotation.x=PI/2}
       if(row){
@@ -15892,7 +15945,7 @@ const LivingVillageLife=(()=>{
   pilot.rotation.y=PI;pilot.position.y=-.382;pilot.scale.setScalar(1);
   const thread=new THREE.MeshBasicMaterial({color:0xffdc68,toneMapped:false});
   const halo=new THREE.MeshBasicMaterial({color:0xff9927,transparent:true,opacity:.28,depthWrite:false,blending:THREE.AdditiveBlending});
-  const smile=part(pilot.userData.head,portrait,0x873e32,0,-.106,.223,.079,.029,.015);
+  const smile=pilot.userData.smile;
   const streak=Array.from({length:72},()=>part(moving,drum,0xffffff,0,0,0,1,1,1,thread));
   const glowTrail=streak.map(()=>part(moving,drum,0xffffff,0,0,0,1,1,1,halo));
   const tailStart=new THREE.Vector3(),tailEnd=new THREE.Vector3();
@@ -15907,7 +15960,7 @@ const LivingVillageLife=(()=>{
       const {body,head,limbs}=pilot.userData;
       const glance=t>90?Math.max(0,cos(2*flightAngle(t)))**6:
         THREE.MathUtils.smoothstep(t,42,44.6)*(1-THREE.MathUtils.smoothstep(t,46.5,48));
-      smile.scale.y=.014+.045*glance;
+      smile.scale.y=.66+.49*glance;
       body.position.x=0;body.scale.y=1;
       body.rotation.set(.39+.022*sin(4*t),0,0);
       head.rotation.set(-.23+.13*glance,-.42-.53*glance+.09*sin(t*2),-.18*glance-.31*saddle.rotation.z);
@@ -16102,18 +16155,18 @@ const LivingVillageLife=(()=>{
   const muzzle=joint(spine,0,.569,.343),ears=[],feet=[];
   part(spine,portrait,honey,0,.366,0,.322,.34,.857,satin);
   part(spine,portrait,linen,0,.373,.239,.285,.344,.338,satin);
-  part(muzzle,portrait,honey,0,0,0,.409,.38,.408,satin);
-  part(muzzle,taper,linen,0,-.047,.204,.243,.178,.168,satin).rotation.x=-PI/2;
-  part(muzzle,portrait,bark,0,-.021,.294,.107,.071,.058,satin);
+  part(muzzle,portrait,honey,0,0,0,.529,.484,.471,satin);
+  part(muzzle,portrait,linen,0,-.081,.213,.288,.18,.169,satin);
+  part(muzzle,portrait,0x23171a,0,-.045,.289,.107,.073,.063,patent);
+  part(muzzle,portrait,0xf27e76,0,-.155,.258,.064,.081,.027,satin);
   post(spine,red,0,.463,.302,.34,.062);
   part(tail,portrait,honey,0,.121,-.108,.092,.378,.105,satin).rotation.x=-.72;
   oval(tail,linen,0,.246,-.215,.084,.121,.088);
   for(const s of [-1,1]){
-    const ear=joint(muzzle,s*.163,.102,-.049);
-    part(ear,portrait,wood,s*.041,-.103,0,.124,.296,.173,satin);
+    const ear=joint(muzzle,s*.218,.122,-.049);
+    part(ear,portrait,wood,s*.041,-.103,0,.165,.338,.208,satin);
     ears.push({ear,s});
-    oval(muzzle,bark,s*.092,.032,.176,.056,.067,.039);
-    oval(muzzle,linen,s*.092-.006,.044,.193,.016,.018,.01);
+    clayDoll.eye(part,muzzle,s*.109,.036,.207).rotation.y=s*.36;
     for(const k of [-1,1]){
       const hip=joint(dog,s*.103,.32,k*.243),hock=joint(hip,0,-.181),paw=joint(hock,0,-.181);
       part(hip,taper,honey,0,-.085,0,.116,.202,.124,satin);
@@ -18650,12 +18703,6 @@ const LivingVillageLife=(()=>{
       rider.scale.setScalar(.88);
       rider.position.set(0,-8.39,0);
       const {head,limbs}=rider.userData,grip=new V();
-      for(const side of [-1,1]){
-        oval(head,bark,side*.22,.14,-.05,.18,.18,.17);
-        oval(head,red,side*.206,.205,.014,.091,.08,.072);
-      }
-      for(const side of [-1,1])
-        oval(head,0x842f29,side*.032,-.097,.202,.086,.026,.023).rotation.z=side*.51;
       actions.push(t=>{
         if(movie.active)t-=15.86;
         const kick=sin(1.1*t);
@@ -18836,7 +18883,6 @@ const LivingVillageLife=(()=>{
         post(cup,linen,0,.06,0,.154,.021);
         post(cup,0x753c21,0,.073,0,.126,.009);
         for(const {s} of limbs)part(friend,plane,0x673f39,s*.122,.013,.059,.48,.68,1,contact).rotation.x=-PI/2;
-        for(const s of [-1,1])oval(head,bark,s*.029,-.096,.204,.071,.017,.017).rotation.z=s*.39;
         actions.push(t=>{
           friend.position.set(x,.153,z);
           const toast=movie.active&&!movie.panoramic?1-THREE.MathUtils.smoothstep(Math.abs(t-126.62-1.21*i),.25,.84):0;

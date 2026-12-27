@@ -50,32 +50,24 @@ FORBIDDEN_PROMPT_WORDS = (
     "account switch",
 )
 
-CRITIC_PROMPT = """You are the Dreaming Film Director, Cinematographer & Composer reviewing the attached 8-panel 360° + Film contact sheet (`sheet.jpg`) and `Explore Ambrogio.html` for our *《清明上河图》*-quality Magical Treehouse Village.
+CRITIC_PROMPT = """You are the Dreaming Film Director, Character Art Director, Cinematographer & Composer reviewing the attached 8-panel 2:30 Film + 360° contact sheet (`sheet.jpg`) and `Explore Ambrogio.html` for our *Magical Treehouse Village — Floating Isle of the Great Oak*.
 
-### TOP-PRIORITY ARTISTIC MANDATES (MYSTICAL OCEAN ISLAND, 360° PERFECTION, CUTE VILLAGERS & DAZZLING BROOM RIDER!)
-Our North Star is a **breathtaking Studio Ghibli / *《清明上河图》*-quality mystical floating treehouse island in an endless sunlit sea** — gorgeous from **ALL 360 degrees** (front, back, sides, and top-down aerial), with an unforgettable **2-Minute (`120.0s`) Main Film** and **30.0s Crystal-Clear Short Cut**:
+### ARTISTIC NORTH STAR (ONE DEFINITIVE 2:30 2.35:1 FILM + 360° OCEAN WORLD + BLIND-BOX CLAY-CHIBI CHARM)
+Our vision is a breathtaking Studio Ghibli / BBC aerial-documentary floating treehouse island surrounded by an endless sunlit ocean, with an unforgettable **2:30 (`150.0s`) `2.35:1` widescreen feature film** and an inviting **Movie Front Page**:
 
-1. **MYSTICAL ISLAND IN A SHIMMERING ENDLESS OCEAN + DAZZLING OCEAN-APPROACH OPENING SHOT:**
-   - Surround the floating island with a vast, shimmering, sunlit **endless magical ocean** (sparkling golden sun-glitter path on the water, gentle animated sunlit waves, crisp horizon).
-   - **Transform the 2-Minute Film Opening (`0–18s`):** Begin **far out over the serene, empty, dazzling sunlit sea** — showing ONLY sparkling ocean and radiant sunbeams! The camera dashes smoothly forward across the dazzling water toward the sun, gradually discovering a tiny mystical island silhouette on the horizon, smoothly sweeping wider/closer into a breathtaking reveal of the serene floating treehouse island, and gliding straight into its ingenious handcrafted wonders!
-2. **TRUE 360-DEGREE BEAUTY FROM EVERY ANGLE (ELIMINATE THE "SINGLE RIGHT FRONT ANGLE"):**
-   - Inspect panels 6 & 7 (Back/North view & Top-Down Canopy view) ruthlessly! Currently the island still has one obvious "front" side.
-   - Dress the **back (North), East, West, South, and underside/cliff rims** with rich cohesive storytelling architecture, glowing rear balconies, cozy cottages, terraced gardens, lanterns, waterfalls, and coastal rock/cloud details so **every 360° angle is a genuine delight and surprise!**
-   - Optionally expose a tiny helper `window.villageInspectView(mode)` (`'back'` / `'top'`) so inspection cameras always frame the true North-back and high top-down views cleanly.
-3. **LUSH, FULLER TREE CANOPIES (ESPECIALLY FROM TOP-DOWN VIEW):**
-   - Enrich the Great Oak and surrounding island trees with **much denser, fuller, multi-layered overlapping leaf crowns** so looking down from above shows lush, painterly sunlit foliage (never sparse gaps or bare woody branches!).
-4. **CUTE, AUTHENTIC, CHARMING VILLAGERS (REDESIGN PEOPLE SO THEY ARE ADORABLE, NEVER UGLY!):**
-   - Upgrade the villagers/people on the island so they look **genuinely cute, authentic, and endearing up close from every angle**: soft rounded storybook/Ghibli proportions, warm expressive eyes & subtle rosy cheeks, detailed charming hair/braids/berets/straw hats/scarves/layered tunics/aprons, and natural joyful animations (waving, laughing, walking, rowing, pouring tea).
-5. **REMOVE TOP-OF-TREE PLATFORM + DAZZLING FLYING BROOM RIDER:**
-   - **Remove the flat platform at the top of the Great Oak** where the stationary broom sits!
-   - Replace it with a **complete, finely crafted flying witch/wizard broom** (curved polished hardwood shaft, brass binding bands, full sculpted birch-twig bristles, tiny glowing lantern/ribbon) with a **cute joyful young rider actively soaring and dazzling in graceful looping arcs around the Great Oak & sky** with shimmering golden stardust trails! (Preserve any interactive `broomButton` / multiplayer hooks safely without the ugly static top platform.)
-6. **KEEP ALL "LESS IS MORE" STANDARDS & EXCLUSIONS:**
-   - Maintain the **2-Minute (`120.0s`) 4-Season Main Film** + **30.0s Crystal-Clear Grand View Short Cut**, crystal-clear distance fog (`near >= 340, far >= 680`), warm-brown Great Oak bark at night, the 5 cozy wonders (Cliff Windmill, Oak Rope Swing, 6 White Paper Airplanes, Sky-Beacon Tower, Cozy Firepit + unobstructed opening round cedar Oak Underworld hobbit-door & lively hearth), and lush continuous Ghibli score.
-   - NEVER re-add any dragon, alchemy/chemistry stand, floating diamond/crystal box, pavilion chess/Go elders, plain food stands, or stiff kite-bird.
+1. **CONTINUOUS THREE-ACT CINEMATOGRAPHY (`0:00 – 2:30`, ZERO ABRUPT CUTS):**
+   - Keep the **smooth continuous ocean-to-island opening** (island emerging from a tiny distant horizon silhouette, never abruptly popping in!), the **smooth descending bridge glide** (no jump-cuts), unobstructed **autumn waterfall & synced resonant bronze bell chimes** (`window.villageMovie.bellTimes`, NO blocked lighthouse shot!), gentle **lateral parallax inside the Oak Underworld**, and the **slow, gradual 22-second winter finale pullback** that frames the **ENTIRE floating island and the VERY TOP of the Great Oak crown** with ~19 delicately spaced glowing lanterns above the starry sea!
+2. **ADORABLE BLIND-BOX CLAY-CHIBI CHARACTERS & TRUE PHYSICS LOCOMOTION:**
+   - Elevate all characters (bridge kids, villagers, treehouse neighbors, broom rider, Oak Underworld friends) and animals (puppy, ginger kitten, swimming ducks) toward a charming **Pop Mart / Pixar blind-box clay-chibi aesthetic**: smooth matte clay skin, chubby rosy cheeks, huge glossy eyes with crisp white catchlights, fluffy bangs/twin puffs, cute brass goggles/berets/satchels/bell-sleeve coats, and glossy rounded boots.
+   - Keep **100% physics-grounded movement**: distance-driven stride with planted feet (zero sliding), natural 4-legged puppy trot, buoyant duck paddling, and centered astride broom-rider seating with curved-turn banking.
+3. **TRUE 360-DEGREE HANDCRAFTED BEAUTY & LUSH TOP-DOWN CANOPIES:**
+   - Inspect panels 7 & 8 (Back/North cliffside & Top-Down Canopy) ruthlessly! Keep the endless sunlit ocean active in Explore, Walk, and Film modes; keep hot-air balloons completely clear of the Sky-Gate island and branches; keep canopies dense, layered, and lush from above; keep Grand View fog pushed far behind the island (`near >= 340, far >= 680`) and warm-brown Great Oak bark at night.
+4. **STRICT EXCLUSIONS:**
+   - NEVER re-add any dragon, alchemy/chemistry stand, floating diamond/crystal box, pavilion chess/Go elders, plain food stands, stiff kite-bird, top-of-tree flat broom platform, or blocked lighthouse shot.
 
 LOOK CLOSELY AT EVERY PANEL IN `sheet.jpg` AND INSPECT `Explore Ambrogio.html`:
-1. Write a concise, ruthless visual critique checking the **5 New Top-Priority Mandates** first (Ocean + Opening Dash, 360° Back/Side Beauty, Top-Down Lush Leaves, Cute Villagers, Top Platform Removed + Dazzling Broom Rider), then overall cinematography, lighting, and Ghibli soundtrack.
-2. Produce a **concrete, surgical 4-to-5 item Construction Plan** for the Master Constructor that delivers visible, breathtaking upgrades on camera.
+1. Write a concise, ruthless visual critique covering **(a) 2:30 Cinematography, Continuity & Pacing**, **(b) Clay-Chibi Character & Animal Craft + Physics**, and **(c) 360° Island Beauty, Ocean Lighting, Oak Underworld & Continuous Score**.
+2. Produce a **concrete, surgical 4-to-5 item Construction Plan** for the Master Constructor that delivers visible, museum-grade improvements on camera.
 3. Keep all invariants intact (single-file `Explore Ambrogio.html`, preserve `const data=decodeBase64('...')`, `onresize=resize;resize();`, all 5 billboards/URLs, Supabase & multiplayer contracts, mobile virtual analog joystick, and zero dragon).
 
 Output ONLY the concise critique and numbered 4-5 item Construction Plan in Markdown.
@@ -83,7 +75,7 @@ Output ONLY the concise critique and numbered 4-5 item Construction Plan in Mark
 
 CONSTRUCTOR_TEMPLATE = """You are the Master Constructor working on `/Users/kuhn/Documents/code2/ambrogio_magical_village/Explore Ambrogio.html`.
 
-Look closely at the attached 8-panel 360° + Film contact sheet (`sheet.jpg`) showing our current 2-Minute Main Film, 360° Back/Top views, and 30s Short Cut, and execute the Film Director & Art Critic's surgical Construction Plan below to visibly elevate the ocean atmosphere, 360° perfection, lush top-down canopies, adorable villagers, dazzling broom rider, and cinematic polish:
+Look closely at the attached 8-panel 2:30 Film + 360° contact sheet (`sheet.jpg`), and execute the Film Director & Art Critic's surgical Construction Plan below to visibly elevate our 2:30 (`150.0s`) `2.35:1` feature film, blind-box clay-chibi characters & physics, Movie Front Page, and 360° floating ocean-island world:
 
 ---
 {critique}
@@ -92,11 +84,10 @@ Look closely at the attached 8-panel 360° + Film contact sheet (`sheet.jpg`) sh
 ### Hard Invariants (MUST NEVER BREAK)
 1. Single-file self-contained `Explore Ambrogio.html`.
 2. NEVER modify `const data=decodeBase64('...')`, `onresize=resize;resize();`, or any Supabase/multiplayer/billboard URLs or contracts.
-3. NEVER re-add a dragon, alchemy/chemistry stand, floating diamond/crystal box, chess/Go elders, plain food stands, or stiff kite-bird in either film.
-4. Keep Grand View fog pushed far behind the floating island (`near >= 340, far >= 680`), warm-brown Great Oak bark at night, and unobstructed smoothly-opening round cedar Oak Underworld hobbit-door (`oakUnderworld.setDoorOpen`).
-5. Preserve the mobile 360° virtual analog joystick (`aria-label="Walk forward"`, `>= 44x44` inside bottom 104px) and walkable dam crest `(73, 32)`.
-6. Ensure ALL helper functions are in scope and all shared state is declared before `draw()` (zero TDZ errors).
-7. Verify `node --check` on all inline `<script>` blocks, finite collision-free camera samples across both the 2-minute main film (`0..120s`) and 30s short cut (`0..30s`), and `git diff --check` (do NOT run pytest/Chrome in sandbox — the harness runs Playwright immediately after you finish).
+3. NEVER re-add a dragon, alchemy/chemistry stand, floating diamond/crystal box, chess/Go elders, plain food stands, stiff kite-bird, top-of-tree flat broom platform, or blocked lighthouse shot.
+4. Preserve the definitive `2:30` (`150.0s`) film, `window.villageMovie.bellTimes`, Movie Front Page, endless ocean in Explore/Walk/Film modes, balloon clearances, 19 winter lanterns, full Great Oak crown clearance in the finale, and mobile 360° virtual analog joystick (`aria-label="Walk forward"`, `>= 44x44` inside bottom 104px).
+5. Ensure ALL helper functions are in scope and all shared state is declared before `draw()` (zero TDZ errors).
+6. Verify `node --check` on all inline `<script>` blocks, finite collision-free camera samples across `0..150s`, and `git diff --check` (do NOT run pytest/Chrome in sandbox — the harness runs Playwright immediately after you finish).
 
 Report a concise summary of the visual upgrades implemented and verification passed.
 """
@@ -307,18 +298,9 @@ def commit_log_push(acct: AccountProfile, pass_idx: int, summary: str) -> None:
 
 
 def render_final_mp4s_and_push() -> None:
-    print("\n=== Finalizing Overnight Run: Rendering Fresh 30fps 30s & 50s MP4s ===", flush=True)
-    r1 = subprocess.run([PYTHON_PW, "-u", str(ROOT / "scripts/render_short_mp4.py")], cwd=ROOT)
-    if r1.returncode == 0:
-        shutil.copy2(ROOT / "village-film-30s.mp4", Path("/Users/kuhn/Desktop/Magical_Treehouse_Village_30s.mp4"))
+    print("\n=== Finalizing Overnight Run: Rendering Definitive 2:30 (150s) 30fps Feature MP4 ===", flush=True)
     r2 = subprocess.run([PYTHON_PW, "-u", str(ROOT / "scripts/render_full_mp4.py")], cwd=ROOT)
-    if r1.returncode == 0:
-        subprocess.run(["git", "add", "village-film-30s.mp4"], cwd=ROOT, check=False)
-        diff_q = subprocess.run(["git", "diff", "--cached", "--quiet"], cwd=ROOT)
-        if diff_q.returncode != 0:
-            subprocess.run(["git", "commit", "-m", "Render final overnight 30fps village-film-30s.mp4"], cwd=ROOT, check=False)
-            subprocess.run(["git", "push", "origin", "main"], cwd=ROOT, check=False)
-    print(f"Final MP4 render status: 30s_rc={r1.returncode}, 50s_rc={r2.returncode}", flush=True)
+    print(f"Final 2:30 Feature MP4 render status: rc={r2.returncode}", flush=True)
 
 
 def extract_first_bullet(text: str) -> str:
