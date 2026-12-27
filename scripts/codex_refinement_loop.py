@@ -50,28 +50,32 @@ FORBIDDEN_PROMPT_WORDS = (
     "account switch",
 )
 
-CRITIC_PROMPT = """You are the Dreaming Film Director, Cinematographer & Composer reviewing the attached 8-panel contact sheet (`sheet.jpg`, showing our main 2-minute 4-Season Film and 30s Grand View Short Cut) and `Explore Ambrogio.html` for our *《清明上河图》*-quality Magical Treehouse Village.
+CRITIC_PROMPT = """You are the Dreaming Film Director, Cinematographer & Composer reviewing the attached 8-panel 360° + Film contact sheet (`sheet.jpg`) and `Explore Ambrogio.html` for our *《清明上河图》*-quality Magical Treehouse Village.
 
-### TOP-PRIORITY ARTISTIC MANDATES ("LESS IS MORE — 2-MINUTE (120s) BEAUTIFUL, COZY, FUN & 1-SECOND UNDERSTANDABLE MASTERPIECE")
-Our North Star is a **breathtaking Studio Ghibli / *《清明上河图》*-quality miniature floating treehouse village** where every element is instantly understandable, warm, playful, and handcrafted (~80% focus on the **2-minute (`120.0s`, `2:00`) Main Film** and the **30.0s Crystal-Clear Grand View Short Cut**):
+### TOP-PRIORITY ARTISTIC MANDATES (MYSTICAL OCEAN ISLAND, 360° PERFECTION, CUTE VILLAGERS & DAZZLING BROOM RIDER!)
+Our North Star is a **breathtaking Studio Ghibli / *《清明上河图》*-quality mystical floating treehouse island in an endless sunlit sea** — gorgeous from **ALL 360 degrees** (front, back, sides, and top-down aerial), with an unforgettable **2-Minute (`120.0s`) Main Film** and **30.0s Crystal-Clear Short Cut**:
 
-1. **MAIN FILM DURATION = 2:00 (`120.0s`) — CRISP, JOYFUL, ZERO DRAG (4 RICH 30-SECOND SEASONS!):**
-   - If the main film (`full` cut) is currently `50s`, **upgrade and direct it into a seamless, lively, zero-drag `120.0s` (`2:00`) 4-Season Masterpiece** (HUD button `2min Film`, readout `/ 2:00`, continuous 120s Ghibli soundtrack) — while keeping the **`30.0s` Short Cut** crystal-clear and untouched!
-   - Structure the 2-minute (`120.0s`) film with vivid, purposeful, never-slow movement across all 4 seasons:
-     - **Act I · 春 · Spring (`0–30s`):** Crystal-clear Grand View diorama awakening → turning cream-sail **Cliff Windmill** → swaying **Oak-Branch Rope Swing** among blossoms → joyful kids & puppy crossing the red bridge and waving villagers in the square;
-     - **Act II · 夏 · Summer (`30–60s`):** Rising through lived-in **Bough-Nest Commons & Treehouse balconies** with waving neighbors → **6 White Paper Airplanes** gliding playfully between branches → colorful **Hot-Air Balloons** lifting into golden summer clouds around the serene Sky-Gate;
-     - **Act III · 秋 · Autumn (`60–90s`):** Smooth waterline glide alongside the **rowing boat & swimming family of ducks** → sparkling waterfall & crimson/gold autumn foliage → warm glowing **Cliff Sky-Beacon Tower** welcoming balloons home at sunset;
-     - **Act IV · 冬 · Winter (`90–120s`):** Snowy village twilight → unobstructed **round cedar hobbit-door** smoothly swinging open (`oakUnderworld.setDoorOpen` 0→1) → gliding into the **Cozy Oak Underworld** hearth where lively smiling young friends pour tea & laugh → emerging to the warm **Cozy Stone Firepit** gathering in the square → ascending to a crystal-clear **56-Lantern Starry Grand View Finale**!
-2. **STRICT EXCLUSIONS (NEVER RE-ADD THESE!):**
-   - NEVER add back any dragon, alchemy/chemistry stand, floating diamond/crystal table, pavilion chess/Go elders, plain food stands, gloomy silent old folks, or the stiff sharp-edged kite-bird in either film (keep the interactive player `Patronus` spell button intact).
-3. **CRYSTAL-CLEAR GRAND VIEW (ZERO MILKY FOG):**
-   - Keep distance fog pushed far behind the floating island (`near >= 340, far >= 680`) so zooming out or filming the wide diorama looks crisp, vibrant, and miniature-sharp across all four seasons.
-4. **TRUE 360-DEGREE HANDCRAFTED BEAUTY & CINEMA-LEVEL FILM CRAFT:**
-   - Refine architectural richness, handcrafted textures, lighting contrast, water reflections, foliage silhouettes, warm-brown Great Oak bark at night (never cold blue!), smooth camera parallax/pacing, seamless seasonal color grading, and the lush continuous Ghibli soundtrack — zero flickering, zero z-fighting, zero clipping.
+1. **MYSTICAL ISLAND IN A SHIMMERING ENDLESS OCEAN + DAZZLING OCEAN-APPROACH OPENING SHOT:**
+   - Surround the floating island with a vast, shimmering, sunlit **endless magical ocean** (sparkling golden sun-glitter path on the water, gentle animated sunlit waves, crisp horizon).
+   - **Transform the 2-Minute Film Opening (`0–18s`):** Begin **far out over the serene, empty, dazzling sunlit sea** — showing ONLY sparkling ocean and radiant sunbeams! The camera dashes smoothly forward across the dazzling water toward the sun, gradually discovering a tiny mystical island silhouette on the horizon, smoothly sweeping wider/closer into a breathtaking reveal of the serene floating treehouse island, and gliding straight into its ingenious handcrafted wonders!
+2. **TRUE 360-DEGREE BEAUTY FROM EVERY ANGLE (ELIMINATE THE "SINGLE RIGHT FRONT ANGLE"):**
+   - Inspect panels 6 & 7 (Back/North view & Top-Down Canopy view) ruthlessly! Currently the island still has one obvious "front" side.
+   - Dress the **back (North), East, West, South, and underside/cliff rims** with rich cohesive storytelling architecture, glowing rear balconies, cozy cottages, terraced gardens, lanterns, waterfalls, and coastal rock/cloud details so **every 360° angle is a genuine delight and surprise!**
+   - Optionally expose a tiny helper `window.villageInspectView(mode)` (`'back'` / `'top'`) so inspection cameras always frame the true North-back and high top-down views cleanly.
+3. **LUSH, FULLER TREE CANOPIES (ESPECIALLY FROM TOP-DOWN VIEW):**
+   - Enrich the Great Oak and surrounding island trees with **much denser, fuller, multi-layered overlapping leaf crowns** so looking down from above shows lush, painterly sunlit foliage (never sparse gaps or bare woody branches!).
+4. **CUTE, AUTHENTIC, CHARMING VILLAGERS (REDESIGN PEOPLE SO THEY ARE ADORABLE, NEVER UGLY!):**
+   - Upgrade the villagers/people on the island so they look **genuinely cute, authentic, and endearing up close from every angle**: soft rounded storybook/Ghibli proportions, warm expressive eyes & subtle rosy cheeks, detailed charming hair/braids/berets/straw hats/scarves/layered tunics/aprons, and natural joyful animations (waving, laughing, walking, rowing, pouring tea).
+5. **REMOVE TOP-OF-TREE PLATFORM + DAZZLING FLYING BROOM RIDER:**
+   - **Remove the flat platform at the top of the Great Oak** where the stationary broom sits!
+   - Replace it with a **complete, finely crafted flying witch/wizard broom** (curved polished hardwood shaft, brass binding bands, full sculpted birch-twig bristles, tiny glowing lantern/ribbon) with a **cute joyful young rider actively soaring and dazzling in graceful looping arcs around the Great Oak & sky** with shimmering golden stardust trails! (Preserve any interactive `broomButton` / multiplayer hooks safely without the ugly static top platform.)
+6. **KEEP ALL "LESS IS MORE" STANDARDS & EXCLUSIONS:**
+   - Maintain the **2-Minute (`120.0s`) 4-Season Main Film** + **30.0s Crystal-Clear Grand View Short Cut**, crystal-clear distance fog (`near >= 340, far >= 680`), warm-brown Great Oak bark at night, the 5 cozy wonders (Cliff Windmill, Oak Rope Swing, 6 White Paper Airplanes, Sky-Beacon Tower, Cozy Firepit + unobstructed opening round cedar Oak Underworld hobbit-door & lively hearth), and lush continuous Ghibli score.
+   - NEVER re-add any dragon, alchemy/chemistry stand, floating diamond/crystal box, pavilion chess/Go elders, plain food stands, or stiff kite-bird.
 
 LOOK CLOSELY AT EVERY PANEL IN `sheet.jpg` AND INSPECT `Explore Ambrogio.html`:
-1. Write a concise, ruthless visual critique covering **(a) 2-Minute (120s) Film Structure, Cinematography & Pacing (+ 30s Short Cut)**, **(b) Craft, Textures & Lighting of the 5 Cozy Wonders + 360° Island**, and **(c) Living Characters & Continuous Ghibli Score**.
-2. Produce a **concrete, surgical 4-to-5 item Construction Plan** for the Master Constructor (prioritizing the `120.0s` 2-minute film upgrade first if it is still `50s`, then elevating visual craft every pass!).
+1. Write a concise, ruthless visual critique checking the **5 New Top-Priority Mandates** first (Ocean + Opening Dash, 360° Back/Side Beauty, Top-Down Lush Leaves, Cute Villagers, Top Platform Removed + Dazzling Broom Rider), then overall cinematography, lighting, and Ghibli soundtrack.
+2. Produce a **concrete, surgical 4-to-5 item Construction Plan** for the Master Constructor that delivers visible, breathtaking upgrades on camera.
 3. Keep all invariants intact (single-file `Explore Ambrogio.html`, preserve `const data=decodeBase64('...')`, `onresize=resize;resize();`, all 5 billboards/URLs, Supabase & multiplayer contracts, mobile virtual analog joystick, and zero dragon).
 
 Output ONLY the concise critique and numbered 4-5 item Construction Plan in Markdown.
@@ -79,7 +83,7 @@ Output ONLY the concise critique and numbered 4-5 item Construction Plan in Mark
 
 CONSTRUCTOR_TEMPLATE = """You are the Master Constructor working on `/Users/kuhn/Documents/code2/ambrogio_magical_village/Explore Ambrogio.html`.
 
-Look closely at the attached 8-panel contact sheet (`sheet.jpg`) showing our current Main Film & 30s Grand View Short Cut, and execute the Film Director & Art Critic's surgical Construction Plan below to visibly elevate the beauty, cozy living craft, lighting, and cinematic polish of our 2-minute (`120.0s`) *《清明上河图》*-quality film and world:
+Look closely at the attached 8-panel 360° + Film contact sheet (`sheet.jpg`) showing our current 2-Minute Main Film, 360° Back/Top views, and 30s Short Cut, and execute the Film Director & Art Critic's surgical Construction Plan below to visibly elevate the ocean atmosphere, 360° perfection, lush top-down canopies, adorable villagers, dazzling broom rider, and cinematic polish:
 
 ---
 {critique}
