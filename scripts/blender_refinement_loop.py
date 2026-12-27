@@ -35,13 +35,13 @@ CODEX_TIMEOUT_S = 1500
 BLENDER_TIMEOUT_S = 900
 
 FORBIDDEN_PROMPT_WORDS = (
-    "quota",
-    "token",
-    "burn",
+    "codex quota",
+    "burn token",
+    "burn quota",
     "usage limit",
     "weekly remaining",
-    "deadline",
     "account switch",
+    "5h window",
 )
 
 CRITIC_PROMPT = """You are a Pixar / Studio Ghibli Supervising Art Director, Look-Dev Lighting TD & Cinematographer reviewing the attached 4-panel Blender 5.3.1 Cycles 2.35:1 contact sheet (`sheet.jpg`: Grand View, Ocean Approach, 360° Back & Twin Waterfalls, Top-Down Canopy Aerial) and `blender_village/build_magical_village.py`.
