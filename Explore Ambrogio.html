@@ -10706,8 +10706,10 @@ function makeOakUnderworld(){
         orb(face,hair,0,.268,-.126,.134,.118,.133);
         ring(face,brass,0,.225,-.126,.127,.012).rotation.x=PI/2;
       }else{
-        orb(face,0x305b55,.028,.265,-.036,.308,.104,.28).rotation.z=-.18;
-        orb(face,brass,.051,.369,-.036,.03,.021,.03);
+        // Boyish flat newsboy cap with crisp forward visor brim
+        orb(face,0x2e4a66,0,.245,-.02,.292,.092,.295).rotation.x=.08;
+        orb(face,0x233a52,0,.192,.165,.235,.028,.145).rotation.x=.16;
+        orb(face,brass,0,.325,-.02,.024,.016,.024);
         p.add(reading);
         const story=joint(hands,0,.884,.406);
         story.rotation.x=-.79;
@@ -10718,7 +10720,8 @@ function makeOakUnderworld(){
         orb(p,coat,s*.175,.949,.028,.104,.105,.106);
         vine(p,linen,.032,[s*.15,1.054,.068],[s*.083,.978,.163],[0,.916,.184]);
         if(host)ring(face,brass,s*.267,-.113,.055,.031,.007);
-        orb(face,hair,s*.235,-.016,-.067,.073,.194,.145);
+        if(host)orb(face,hair,s*.235,-.016,-.067,.073,.194,.145);
+        else orb(face,hair,s*.222,.055,-.055,.065,.11,.118);
         vine(p,0x423937,.087,[s*.113,.558,0],[s*.122,.486,.33],[s*.13,.098,.37]);
         dollPart(p,clayDoll.ball,0x382525,s*.13,.071,.442,.215,.142,.35,clayDoll.patent);
         const hand=host?[s*.08,.773,.445]:[s*.108,.853,.397];
@@ -15643,27 +15646,28 @@ const LivingVillageLife=(()=>{
   const cape=new THREE.CylinderGeometry(.18,.36,.66,28);
   const bellSleeve=new THREE.LatheGeometry([[.088,-.098],[.114,-.084],[.108,-.038],[.089,.034],[.078,.098]].map(([x,y])=>new THREE.Vector2(x,y)),20);
   function person(parent,role,posed=false,robe){
-    const id=serial++,coat=robe??coats[id%7],trim=coats[(id+3)%7],skin=[0xf3be8e,0xd79b69,0xffcea2][id%3];
+    const id=serial++,boy=role!=='pilot'&&(id%2===1);
+    const coat=robe??coats[id%7],trim=coats[(id+3)%7],skin=[0xf3be8e,0xd79b69,0xffcea2][id%3];
     const child=role==='child',pray=role==='pray',row=role==='row',seated=row||role==='paint';
     const root=joint(parent),body=joint(root,0,.62),head=joint(body,0,1.012,.025);
     const hair=[0x392323,0x663526,0x2c2024,0x854429][id%4];
     const {eyes,brows,smile}=clayDoll.face(part,head,skin,hair,id);
     const scarf=joint(body,-.15,.61,.18);
     if(child||role==='pilot'||id%3===0){
-      oval(body,red,0,.608,0,.517,.149,.468);
+      oval(body,boy?trim:red,0,.608,0,.517,.149,.468);
       if(role==='pilot'){
         scarf.position.set(-.12,.615,-.16);
         oval(scarf,red,0,-.4,0,.155,.88,.065);
-      }else oval(scarf,red,0,-.14,.049,.143,.361,.087);
+      }else oval(scarf,boy?trim:red,0,-.14,.049,.143,.361,.087);
       oval(scarf,honey,0,-.251,.074,.118,.032,.046);
     }
     head.scale.setScalar(child?1.88:1.74);
     part(body,drum,skin,0,.676,0,.184,.216,.178,complexion);
     root.scale.setScalar(child?.79:seated?1:.94+.034*(id%5));
-    part(body,coatForm,coat,0,0,0,1.08,1,.85,satin);
-    part(body,hem,coat,0,.072,0,.586,.27,.473,satin);
+    part(body,coatForm,coat,0,0,0,boy?.98:1.08,1,boy?.82:.85,satin);
+    if(!boy)part(body,hem,coat,0,.072,0,.586,.27,.473,satin);
     if(child){
-      part(body,hem,trim,0,-.044,0,.64,.042,.52);
+      if(!boy)part(body,hem,trim,0,-.044,0,.64,.042,.52);
       oval(scarf,honey,0,-.025,.077,.076,.076,.041);
     }
     for(let k=0;k<6;k++)
@@ -15704,12 +15708,15 @@ const LivingVillageLife=(()=>{
       for(const s of [-1,1])box(body,trim,-.167+.055*s,.067,.239,.064,.21,.036).rotation.z=.31*s;
     }
     const goggles=role==='pilot'||child&&id%2===0||role==='watch';
-    const puffs=child&&goggles||role==='wave';
+    const puffs=!boy&&(child&&goggles||role==='wave');
     for(const s of [-1,1]){
       beam(body,linen,s*.16,.624,.16,0,.45,.216,.064);
-      if(child||role==='pilot'||id%3===0)
+      if(!boy&&(child||role==='pilot'||id%3===0))
         part(body,portrait,red,s*.076,.508,.222,.177,.109,.09,satin).rotation.z=s*.38;
-      if(puffs){
+      if(boy){
+        // Short cropped tousled boyish side hair above ears
+        part(head,portrait,hair,s*.22,.055,-.05,.125,.195,.21,satin);
+      }else if(puffs){
         const puff=joint(head,s*.314,.017,-.092);
         part(puff,portrait,hair,s*.018,0,0,.304,.336,.306,satin);
         for(let j=-1;j<=1;j++)
@@ -15729,9 +15736,19 @@ const LivingVillageLife=(()=>{
         beam(head,wood,s*.21,.232,.125,s*.283,.109,-.049,.036,satin);
       }
     }
-    if(child||role==='pilot'||id%3===0)part(body,portrait,0xa32c25,0,.51,.26,.081,.088,.073,satin);
+    if(!boy&&(child||role==='pilot'||id%3===0))part(body,portrait,0xa32c25,0,.51,.26,.081,.088,.073,satin);
     if(goggles)part(head,portrait,honey,0,.245,.203,.085,.025,.03,brassRim);
-    if(role==='pilot'||child&&!goggles){
+    if(boy&&!goggles&&role!=='baker'){
+      if(row||role==='vendor'||id%4===1){
+        // Boyish flat newsboy/explorer cap with crisp forward brim
+        part(head,portrait,trim,0,.245,-.02,.56,.17,.56,satin).rotation.x=.08;
+        part(head,portrait,0x273545,0,.19,.19,.44,.05,.26,satin).rotation.x=.16;
+        part(head,portrait,honey,0,.33,-.02,.05,.035,.05,brassRim);
+      }else{
+        // Boyish tousled short hair crown tufts (no bun!)
+        for(let k=-1;k<=1;k++)part(head,portrait,hair,k*.12,.255-.02*k*k,.02+.03*k,.18,.14,.22,satin).rotation.z=-.18*k;
+      }
+    }else if(role==='pilot'||child&&!goggles){
       part(head,portrait,role==='pilot'?red:trim,.035,.273,-.064,.593,.205,.52,satin).rotation.z=-.22;
       part(head,portrait,honey,.056,.373,-.064,.069,.049,.071,satin);
     }else if(role==='baker'){
