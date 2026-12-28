@@ -19398,10 +19398,10 @@ const params=new URLSearchParams(location.search);
 if(['1','short'].includes(params.get('movie')))window.villageMovie.start();
 else if(!params.has('movie')&&params.get('render3d')!=='1'){
   welcome=document.createElement('section');welcome.id='welcome';
-  welcome.innerHTML=`<article><h2>Magical Treehouse Village <span>— Floating Isle of the Great Oak</span></h2>
-    <p>Follow a lantern home across the sea.</p>
-    <button>▶ Watch the 2:30 Film</button>
-    <button>✦ Enter &amp; Explore the World</button></article>`;
+  welcome.innerHTML=`<article><h2>魔法树屋村 <span>· 巨橡浮空岛<br>Magical Treehouse Village — Floating Isle of the Great Oak</span></h2>
+    <p>循一盏归灯，渡海入林 · Follow a lantern home across the sea.</p>
+    <button>▶ 观看 2:30 影片 · Watch Film</button>
+    <button>✦ 进入探索 · Explore World</button></article>`;
   document.body.append(welcome);
   const [watch,enter]=welcome.querySelectorAll('button');
   watch.onclick=()=>window.villageMovie.start();enter.onclick=dismissWelcome;
