@@ -112,6 +112,7 @@ def material(name, color, rough=.65, texture=None, glow=0, leaf=False):
                 tree.links.new(source,stretch.inputs[0])
                 source = stretch.outputs[0]
             flow = node(tree,'VectorMath',-1190,-140)
+            flow.name = 'Surface flow'
             flow.operation = 'ADD'
             axis = 2 if name=='Glacial lace' else 1
             flow.inputs[1].driver_add('default_value',axis).driver.expression = '-frame*.093' if axis==2 else 'frame*.037'
@@ -145,6 +146,24 @@ def material(name, color, rough=.65, texture=None, glow=0, leaf=False):
         tree.links.new(relief, bump.inputs['Height'])
         tree.links.new(bump.outputs[0], p['Normal'])
     if name=='Glacial lace':
+        # Entrained air accumulates with flight time, in moving frothy patches.
+        air = node(tree,'Math',-640,-520)
+        air.operation = 'MULTIPLY_ADD'
+        air.inputs[1].default_value = .14
+        tree.links.new(root.outputs[0],air.inputs[0])
+        tree.links.new(relief,air.inputs[2])
+        white = node(tree,'MapRange',-410,-520)
+        white.inputs['From Min'].default_value = .66
+        white.inputs['From Max'].default_value = 1.04
+        tree.links.new(air.outputs[0],white.inputs[0])
+        mix.inputs[7].default_value = (.83,1,.98,1)
+        tree.links.new(white.outputs[0],mix.inputs[0])
+        tree.links.new(mix.outputs[2],p['Emission Color'])
+        transmission = node(tree,'MapRange',-180,-520)
+        transmission.inputs['To Min'].default_value = .42
+        transmission.inputs['To Max'].default_value = .035
+        tree.links.new(white.outputs[0],transmission.inputs[0])
+        tree.links.new(transmission.outputs[0],p['Transmission Weight'])
         opacity = node(tree,'MapRange',-390,-310)
         opacity.inputs['From Min'].default_value = .31
         opacity.inputs['From Max'].default_value = .55
@@ -155,7 +174,7 @@ def material(name, color, rough=.65, texture=None, glow=0, leaf=False):
         trans = node(tree, 'BsdfTranslucent', 140, -280)
         trans.inputs[0].default_value = (*color, 1)
         mix = node(tree, 'MixShader', 380, 200)
-        mix.inputs[0].default_value = (.17,.31,.45,.55)[int(name[-1])] if name.startswith('Oak leaf') else .42
+        mix.inputs[0].default_value = (.24,.38,.52,.65)[int(name[-1])] if name.startswith('Oak leaf') else .42
         tree.links.new(shader.outputs[0], mix.inputs[1])
         tree.links.new(trans.outputs[0], mix.inputs[2])
         out = tree.nodes.get('Material Output')
@@ -167,7 +186,7 @@ def material(name, color, rough=.65, texture=None, glow=0, leaf=False):
 def palette():
     global oak, wood, trim, red, tile, gold, gilt, plaster, glass, rock, grass, leaves
     global clay_edge, clays, panes, violet, cream, teal, foam, falls, light, iron, paving, flowers
-    oak = material('Furrowed oak', (.131,.053,.025), texture=(1.52,.094))
+    oak = material('Furrowed oak', (.16,.066,.031), texture=(1.71,.132))
     wood = material('Chestnut', (.31,.141,.063), texture=(4,.029))
     trim = material('Smoke darkened beams', (.071,.032,.017), texture=(5,.025))
     red = material('Vermilion lacquer', (.76,.032,.009), .24)
@@ -177,7 +196,7 @@ def palette():
     gold.node_tree.nodes['Principled BSDF'].inputs['Metallic'].default_value = .72
     gilt = material('Sunlit eaves',(1,.51,.076),.25,glow=.46)
     gilt.node_tree.nodes['Principled BSDF'].inputs['Metallic'].default_value = .62
-    plaster = material('Honey limewash', (.86,.63,.39), texture=(6,.02))
+    plaster = material('Honey limewash', (.96,.77,.49), texture=(4.7,.047))
     glass = material('Hearth windows', (1,.32,.038), .23, glow=2.85)
     panes = [glass,material('Amber panes',(.92,.21,.025),.19,glow=2.1),
              material('Sky reflection',(.065,.23,.28),.11,glow=.20)]
@@ -188,14 +207,13 @@ def palette():
         [(.215,.186,.173),(.26,.218,.18),(.155,.158,.175),(.303,.255,.212)])]
     paving = material('Sandstone', (.57,.42,.28), texture=(5,.04))
     grass = material('Velvet meadow', (.23,.42,.045), texture=(3,.07))
-    leaves = [material('Oak leaf %d'%i, c, leaf=True) for i,c in enumerate(
-        [(.018,.11,.072),(.082,.38,.143),(.21,.51,.104),(.42,.68,.119)])]
+    leaves = [material('Oak leaf %d'%i, c, glow=(.025,.038,.056,.105)[i], leaf=True) for i,c in enumerate(
+        [(.019,.14,.112),(.066,.34,.16),(.26,.56,.084),(.64,.79,.13)])]
     cream = material('Canvas', (.99,.84,.52))
     teal = material('Peacock enamel', (.012,.29,.31), .34)
-    foam = material('Sea froth', (.53,.86,.82), glow=.12)
-    falls = material('Glacial lace', (.15,.59,.66), .21, (2.7,.024), .09)
+    foam = material('Sea froth', (.74,.96,.95), glow=.24)
+    falls = material('Glacial lace', (.15,.59,.66), .29, (2.7,.032), .32)
     water = falls.node_tree.nodes['Principled BSDF'].inputs
-    water['Transmission Weight'].default_value = .48
     water['IOR'].default_value = 1.333
     iron = material('Deep slate', (.029,.061,.073))
     flowers = [cream, gold, red, material('Wild rose', (.98,.14,.28))]
@@ -371,7 +389,7 @@ def bank(name, density, color):
     fade.inputs['To Max'].default_value = 0
     t.links.new(radius.outputs['Value'],fade.inputs[0])
     noise = node(t,'TexNoise',-910,-130)
-    noise.inputs['Scale'].default_value = 3.6 if name=='Apricot cumulus' else 5
+    noise.inputs['Scale'].default_value = 4.8 if name=='Apricot cumulus' else 5
     noise.inputs['Detail'].default_value = 3.5 if name=='Apricot cumulus' else 2
     source = coord.outputs['Generated']
     if name=='Plunge spray':
@@ -401,7 +419,7 @@ def bank(name, density, color):
     vol = node(t,'VolumeScatter',-220,100)
     vol.inputs['Color'].default_value = (*color,1)
     if name=='Plunge spray':
-        vol.inputs['Anisotropy'].default_value = .16
+        vol.inputs['Anisotropy'].default_value = .42
     t.links.new(blend.outputs[0],vol.inputs['Density'])
     t.links.new(vol.outputs[0],t.nodes['Material Output'].inputs['Volume'])
     if name=='Apricot cumulus':
@@ -443,35 +461,37 @@ def ocean():
     fine = node(tree,'TexNoise',-970,-350)
     fine.noise_dimensions = '4D'
     fine.inputs['W'].driver_add('default_value').driver.expression = 'frame * 0.017'
-    fine.inputs['Scale'].default_value = 23
+    fine.inputs['Scale'].default_value = 31
     rough = node(tree,'MapRange',-395,520)
     rough.inputs['From Min'].default_value = .28
     rough.inputs['From Max'].default_value = .71
-    rough.inputs['To Min'].default_value = .035
-    rough.inputs['To Max'].default_value = .115
+    rough.inputs['To Min'].default_value = .018
+    rough.inputs['To Max'].default_value = .076
     tree.links.new(fine.outputs[0],rough.inputs[0])
     tree.links.new(rough.outputs[0],p['Roughness'])
     fine.inputs['Detail'].default_value = 2
     coord = tree.nodes['Texture Coordinate'].outputs['Object']
     cross = node(tree,'TexNoise',-970,-590)
-    cross.inputs['Scale'].default_value = 6.3
+    cross.inputs['Scale'].default_value = 3.8
     cross.inputs['Detail'].default_value = 2
-    for tex,scale in [(fine,(.29,1,.7)),(cross,(1,.23,.7))]:
+    tint = next(n for n in tree.nodes if n.type=='MIX')
+    current = tree.nodes['Surface flow'].outputs[0]
+    for tex,scale in [(fine,(.14,1,.7)),(cross,(.37,1,.7))]:
         stretch = node(tree,'VectorMath',-1210,tex.location.y)
         stretch.operation = 'MULTIPLY'
         stretch.inputs[1].default_value = scale
-        tree.links.new(coord,stretch.inputs[0])
+        tree.links.new(current,stretch.inputs[0])
         tree.links.new(stretch.outputs[0],tex.inputs[0])
     chop = node(tree,'Math',-710,-420)
-    chop.operation = 'ADD'
+    chop.operation = 'MULTIPLY_ADD'
+    chop.inputs[1].default_value = .17
     tree.links.new(fine.outputs[0],chop.inputs[0])
-    tree.links.new(cross.outputs[0],chop.inputs[1])
+    tree.links.new(cross.outputs[0],chop.inputs[2])
     bump = node(tree,'Bump',-380,-350)
-    bump.inputs['Distance'].default_value = .054
+    bump.inputs['Distance'].default_value = .081
     tree.links.new(chop.outputs[0],bump.inputs['Height'])
     tree.links.new(p['Normal'].links[0].from_socket,bump.inputs['Normal'])
     tree.links.new(bump.outputs[0],p['Normal'])
-    tint = next(n for n in tree.nodes if n.type=='MIX')
     tint.inputs[6].default_value = (.009,.46,.397,1)
     tint.inputs[7].default_value = (.009,.213,.215,1)
     axis = [-800,-240,-110]+[i*.55 for i in range(-140,141)]+[110,240,800]
@@ -536,10 +556,11 @@ def ocean():
             offset = j-1-.5*(i%3)
             r = rand(10,16)+8*max(0,1-abs(offset-summit))
             q = p+radial(a+pi/2)*offset*14+radial(a)*rand(-9,9)+Z*(r-13+rand(-6,6))
-            oval(q,(r*rand(.91,1.53),r*rand(.86,1.45),r*rand(.28,.68)*(1+.22*sin(i+offset))),cloud,12,.12)
+            oval(q,(r*rand(.91,1.53),r*rand(.86,1.45),r*rand(.54,1.04)*(1+.27*sin(i+offset))),cloud,12,.12)
             flush('High cumulus').visible_shadow = False
-        oval(p-Z*6,(49,42,6+2*sin(i)),cloud,12,.13)
-        flush('Cloud shelf').visible_shadow = False
+        if i%3:
+            oval(p-Z*6,(33+8*sin(i),29,8+3*sin(i)),cloud,12,.13)
+            flush('Cloud shelf').visible_shadow = False
         oval(radial(a)*288-Z*9,(104,104,rand(26,44)),haze,24)
         flush('Distant haze').visible_shadow = False
     rng.setstate(state)
@@ -547,7 +568,7 @@ def ocean():
     for name,pos,target,size,energy,color in [
             ('Morning canopy',(-17,-24,26),(-2,0,15),12,5200,(1,.84,.62)),
             ('Golden leaf edges',(19,8,25),(4,3,19),10,8700,(1,.64,.24)),
-            ('Understory skylight',(-1,-5,12),(1,2,18),12,3420,(.66,.83,1)),
+            ('Understory skylight',(-1,-5,12),(1,2,18),12,4380,(.66,.83,1)),
             ('Balcony bounce',(3,-13,6),(0,0,8),9,1640,(.59,.8,1)),
             ('North skylight',(-6,21,16),(0,5,9),16,4980,(.58,.79,1)),
             ('East bounce',(22,-7,9),(4,0,10),13,3120,(.56,.78,1)),
@@ -579,8 +600,9 @@ def ocean():
     sunlight.rotation_euler = direction.to_track_quat('Z','Y').to_euler()
     # Control the reflected solar disc separately from diffuse illumination.
     glint = sun.copy()
-    glint.energy = .24
-    glint.angle = radians(.17)
+    glint.energy = .36
+    glint.specular_factor = .64
+    glint.angle = radians(.12)
     glint.color = (1,.53,.13)
     sparkle = place('Sun on wavelets',glint)
     sparkle.rotation_euler = sunlight.rotation_euler
@@ -618,10 +640,10 @@ def froth(p,r,churn=None):
                 path = []
                 for k in range(9):
                     a = start+arc*k/8
-                    b = p+radial(a)*r*(.66+.12*ring+.12*sin(3*a+p.x)+.09*cos(7*a)+.14*sin(a))
+                    b = p+radial(a)*r*(.58+.17*ring+.14*sin(3*a+p.x)+.11*cos(7*a)+.18*sin(a)+.04*sin(17*a+j))
                     b.z = swell(b.x,b.y)+.084
                     path.append(b)
-                sheet(path,r*(.091-.014*ring),j+ring)
+                sheet(path,r*(.123-.026*ring),j+ring)
             arcs = flush('Breaking foam arcs')
             arcs.shape_key_add(name='Basis')
             expand = arcs.shape_key_add(name='Spreading wave')
@@ -660,7 +682,7 @@ def froth(p,r,churn=None):
         q = p+radial(a)*r*rand(.86,1.27)+Y*rand(0,r*.45)
         path = []
         for i in range(6):
-            b = q+radial(a+1.57)*i*(.13+.08*cos(j+p.y))+Y*(i*i*.015)+X*rand(-.055,.055)
+            b = q+(radial(a+i*.16)-radial(a))*(.96+.52*cos(j+p.y))+Y*(i*i*.015)+X*rand(-.055,.055)
             b.z = swell(b.x,b.y)+.035
             path.append(b)
         tube(path,[.009,.038,.072,.047,.024,.005],foam if j%3 else falls,4)
@@ -700,13 +722,25 @@ def crag(p,r,h):
             toe = rows[2][2].lerp(rows[2][3],.17+.32*k)
             w = s*(.19+.095*sin(4*i+k))
             oval(toe,(w,w*.85,w*.69),rock[(i+k)%4],7,.12)
+        if i%4==1 or layer==4:
+            lip = rows[2][2].lerp(rows[2][3],.46)
+            for k in range(3):
+                q = lip+side*s*(k-1)*.53+Z*s*.15*sin(k+i)
+                tube([q-d*s*.32-Z*s*.17,q+d*s*.17,q+d*s*.24+Z*s*.09],
+                     [s*.46,s*.39,s*.28],rock[(i+k)%4],7,.17)
+                if k==1:
+                    tube([q,q+d*s*.31+Z*s*.17],[s*.39,s*.23],grass,8,.21)
+                    for j in range(3):
+                        root = [q+side*s*(.14*(j-1)+.12*sin(t*7+j))+d*s*(.51*sin(t*3)+.16)
+                                -Z*s*t*(.81+.38*j+.29*sin(i)) for t in (m/7 for m in range(8))]
+                        tube(root,[s*.069*(1-m/7.3) for m in range(8)],oak,6,.18)
         if layer<4 and i%3==0:
             shelf = [center+s*(side*y+d*(.96-.19*y*y)+Z*(.11+.12*y))
                      for y in (-1.6,-1.1,-.4,.3,1,1.6)]
             tube(shelf,[s*w for w in (.04,.28,.33,.29,.17,.03)],rock[layer],8)
             tube([q+Z*s*.21 for q in shelf],[s*w for w in (.02,.15,.18,.16,.08,.01)],grass,7)
         if i%3==0:
-            tendril = [rows[-1][2]+side*.24*sin(k*.8+i)+d*.09*k-Z*h*.052*k for k in range(10)]
+            tendril = [rows[-1][2]+side*.24*sin(k*.8+i)+d*.09*k-Z*h*(.037+.021*sin(i*4))*k for k in range(10)]
             tube(tendril,[.086-.009*k for k in range(10)],leaves[0],5)
             for k,q in enumerate(tendril[1:]):
                 blade = side*(-1)**k*.41-Z*.41
@@ -795,7 +829,7 @@ def crag(p,r,h):
 
 def islands():
     group('02 • Hanging gardens')
-    churn = material('Aerated jade',(.059,.36,.33),.42,(2,.085))
+    churn = material('Aerated jade',(.19,.62,.58),.42,(2,.085))
     crag(V((0,0,0)),14,11)
     crag(V((-27,-4,1)),4.6,6)
     for side in (-1,1):
@@ -822,7 +856,7 @@ def islands():
     animate_swell(flush('Tidal skerries'),foam_spans)
     # Continuous overlapping ridgelines, with sky light scattered into the far slopes.
     for layer,color in enumerate(((.094,.241,.216),(.21,.32,.46),(.465,.432,.54))):
-        stone = material('Coastal ridge %d'%layer,color,texture=(.066,.27),glow=.07+.105*layer)
+        stone = material('Coastal ridge %d'%layer,color,texture=(.094,.49),glow=.048+.086*layer)
         rows = []
         for t in (0,.13,.24,.39,.52,.66,.78,.89,1):
             row = []
@@ -833,7 +867,7 @@ def islands():
                 height = 7+6*layer+1.6*sin(17*b+sin(43*b))+(1+.53*cos(5*b))*(6*abs(sin(4*ridge))**5+
                          3.8*cos(9*ridge+sin(5*b))**2+1.2*sin(24*ridge)+.91*cos(57*b)+.23*sin(137*b)+.11*cos(241*b))
                 radius = 238+65*layer+43*t+12*sin(9*b)+4*cos(34*b+2*t)+sin(pi*t)*(5*sin(37*b+layer)+2*cos(83*b))
-                row.append(radial(a)*radius+Z*(SEA-3+t*height+sin(pi*t)*(1.2*cos(32*b+3*t)+.39*sin(91*b-5*t))))
+                row.append(radial(a)*radius+Z*(SEA-3+t*height+sin(pi*t)*(2.1*cos(32*b+3*t)+.89*sin(91*b-5*t)+.48*cos(171*b+8*t))))
             rows.append(row)
         scree = material('Ridge sunstone %d'%layer,(.46,.34,.26),texture=(.14,.58),glow=.09)
         loft(rows[::-1],lambda j,i: scree if j==0 and sin(i*.085+layer)+.42*cos(i*.405)>1.03 else stone,True,False)
@@ -864,7 +898,7 @@ def islands():
                 ids = []
                 for k in range(9):
                     u = left+(right-left)*k/8
-                    u += tear*((left+right-2*u)*(.16+.09*sin(24*t+i))+.034*sin(12*t+i*4))
+                    u += tear*((left+right-2*u)*(.095+.14*sin(32*t+i))+.043*sin(16*t+i*4))
                     q = stream(u,t)
                     q.y += tear*((1.24 if x<0 else .61)*cos(i*4)*t+.14*sin(26*t+k*.51))
                     q.z -= .62*sin(i*2.4+x)*tear*t*(1-t)
@@ -877,15 +911,17 @@ def islands():
                         ids.append(len(verts))
                         verts.append(q)
                     if j>=0 and k:
+                        if tear>.6 and k in (1,2,7,8) and sin(42*t+i*3+k*.6)>.61:
+                            continue
                         face((previous[k-1],previous[k],ids[k],ids[k-1]),fringe if tear>.1 and k in (1,8) else falls,True)
                 seam[j] = ids[-1]
                 previous = ids
                 rows.append(row)
             # Broken streaks of entrained air, concentrated near the torn edges.
-            for start in (18+i%6,29+i%4,40):
+            for start in (14+i%8,24+i%6,32+i%5,37+i%3,41):
                 k = (i+start)%9
                 path = [row[k]+Y*.035 for row in rows[start:start+9]]
-                tube(path,[.003+(.021+.005*(i%6))*sin(pi*j/8)**2 for j in range(9)],foam,5)
+                tube(path,[.003+(.033+.009*(i%6))*sin(pi*j/8)**2 for j in range(9)],foam,5)
             for j in range(26,49,2):
                 for k in (0,8):
                     q = rows[j][k]+V((.29*sin(4*j+k+i),.24*cos(j+i),.14*sin(j*7+i)))
@@ -893,27 +929,33 @@ def islands():
                     oval(q,(r,r,r*(1.7+.8*sin(j))),foam,4)
         cascade = flush('Free fall')
         cascade.shape_key_add(name='Basis')
-        ripple = cascade.shape_key_add(name='Wind across the falls')
-        for point in ripple.data:
-            a,b,z = point.co
-            point.co += V((.14*sin(4*a+z),.13*cos(3*b+z),0))*max(0,-z/14)
-        ripple.driver_add('value').driver.expression = f'.5+.5*sin(frame*.24+{x})'
+        # Quadrature keys advect a crest down the accelerating sheet in 41 frames.
+        for wave,driver in ((sin,'cos'),(cos,'-sin')):
+            ripple = cascade.shape_key_add(name='Descending surge '+driver)
+            for point in ripple.data:
+                a,b,z = point.co
+                t = sqrt(max(0,(.16-z)/14.65))
+                phase = 24*t+1.85*a+.81*sin(3*a+x)
+                point.co += V((.16*wave(phase),.26*wave(phase+1.2),.11*wave(phase+.4)))*t*t
+            ripple.slider_min = -1
+            ripple.driver_add('value').driver.expression = f'{driver}(frame*24/41)'
         end = V((x+drift,13.45+reach,SEA))
         # Phase-shifted fountains follow parabolas from the central boil.
         state = rng.getstate()
-        for j in range(12):
+        for j in range(19):
             for k in range(9):
                 a = tau*k/9+j*.79
                 r = rand(.014,.046)
                 oval(radial(a)*rand(.72,1.37)+Z*rand(.77,1.31),(r,r,r*1.45),foam,4)
             jet = flush('Rebound droplets')
-            jet.location = end+radial(j*2.4)*width*.48
+            jet.location = end+radial(j*2.4)*width*.72
             t = f'(((frame+{j*3})%{26+j%9})/{26+j%9})'
             for axis in (0,1):
                 jet.driver_add('scale',axis).driver.expression = f'.32+1.72*{t}'
-            jet.driver_add('scale',2).driver.expression = f'6.8*{t}*(1-{t})'
+            jet.driver_add('scale',2).driver.expression = f'{7+j%6}*{t}*(1-{t})'
+            jet.driver_add('location',0).driver.expression = f'{jet.location.x}+.96*{t}'
         rng.setstate(state)
-        froth(end,width*1.19+1.08,churn)
+        froth(end,width*1.32+1.32,churn)
         for j in range(48):
             d = radial(j*2.4)
             if j%4==0:
@@ -935,8 +977,8 @@ def islands():
                 r = rand(.012,.049)
                 oval(q,(r,r,r*1.52),foam,4)
         state = rng.getstate()
-        for j in range(36):
-            q = end+radial(j*2.4)*rand(.34,1.2)*(width+.52)
+        for j in range(66):
+            q = end+radial(j*2.4)*rand(.13,1.23)*(width+.91)
             q.z = swell(q.x,q.y)+rand(-.11,.13)
             s = rand(.26,.73)
             oval(q,(s,s*.77,s*rand(.41,.96)),foam,7,.24)
@@ -950,9 +992,9 @@ def islands():
         surge.slider_min = -1
         surge.driver_add('value').driver.expression = f'sin(frame*.37+{x})'
         lamp = bpy.data.lights.new('Pool caustic','POINT')
-        lamp.energy,lamp.color,lamp.shadow_soft_size = 168*width,(.62,.92,1),1.45
-        place('Light through spindrift',lamp,end+Y*1.1+Z*1.72)
-        oval(end+Y*.75+Z*.26,(1.6*width+.96,3.12,1.5),mist,14)
+        lamp.energy,lamp.color,lamp.shadow_soft_size = 265*width,(.62,.92,1),1.45
+        place('Light through spindrift',lamp,end-Y*1.35+Z*1.32)
+        oval(end+Y*.75+Z*.26,(1.6*width+.96,3.48,2.28),mist,14)
         plume = flush('Feathered spray')
         for sign in (-1,1):
             oval(end+X*sign*width*.87+Y*(1.3+.72*sign)+Z*.36,(3.36,1.72,.57+.18*sign),mist,10)
@@ -1055,7 +1097,10 @@ def cottage(p,a,s=1):
     box(at(0,0,1.05),(3.45*s,2.26*s,2.1*s),plaster,u,v)
     for side in (-1,1):
         loft([[at(x,side*y,z) for x,z in [(-1.73,2.08),(1.73,2.08),(0,ridge-.15)]]
-              for y in (1.31,1.34)],wood)
+              for y in (1.31,1.34)],plaster)
+        for x in (-1.44,1.44):
+            rod(at(x,side*1.39,2.04),at(0,side*1.39,ridge-.24),.084*s,trim)
+        rod(at(0,side*1.4,2.04),at(0,side*1.4,ridge-.2),.091*s,wood)
         for z,height in ((.32,.64),(1.95,.3)):
             box(at(0,side*1.23,z),(3.45*s,.2*s,height*s),plaster,u,v)
         for x in (-1.67,0,1.67):
@@ -1074,6 +1119,10 @@ def cottage(p,a,s=1):
             box(at(x,side*1.28,1.2),(.069*s,.21*s,1.2*s),trim,u,v)
             for h in (.59,1.36,1.81):
                 box(at(x,side*1.35,h),(1.24*s,.41*s,.077*s),trim,u,v)
+        for y in (-.63,.63):
+            box(at(1.82*side,y,1.19),(.27*s,.14*s,1.34*s),trim,u,v)
+        for z in (.63,1.81):
+            box(at(1.84*side,0,z),(.36*s,1.48*s,.14*s),wood,u,v)
         box(at(1.74*side,0,1.22),(.06*s,1.12*s,1.05*s),rng.choice(panes),u,v)
         for z in (.15,1.98):
             box(at(0,0,z),(3.58*s,2.84*s,.16*s),trim,u,v)
@@ -1269,18 +1318,23 @@ def mill():
         for j in range(16):
             d = radial((j+.5*(course%2))*tau/16)
             box(p+d*radius+Z*(.18+.36*course),(.38*radius,.31,.34),paving,d.cross(Z),d)
-    tube([p,p+Z*1.1,p+Z*6.2],[1.82,1.68,1.14],cream,24)
+    tube([p,p+Z*1.1,p+Z*6.2],[1.82,1.68,1.14],plaster,36,.014)
     for h,r in ((.22,1.84),(3.38,1.58),(6.19,1.36)):
         loop(p+Z*h,r,.14,wood)
     tube([p+Z*6.21,p+Z*8.26],[1.66,.07],tile,24)
     for i in range(9):
         d = radial(i*tau/9)
         u = d.cross(Z)
-        box(p+d*1.59+Z*2.2,(.47,.13,1),glass,u,d)
+        post = radial((i+.5)*tau/9)
+        rod(p+post*1.69+Z*1.06,p+post*1.18+Z*6.17,.092,trim)
+        rod(p+d*1.45+Z*3.41,p+post*1.26+Z*5.78,.078,wood)
+        box(p+d*1.61+Z*2.2,(.61,.16,1.16),trim,u,d)
+        box(p+d*1.69+Z*2.2,(.45,.04,.97),glass,u,d)
+        box(p+d*1.76+Z*1.65,(.86,.47,.15),paving,u,d)
         for h in (1.66,2.23,2.74):
             box(p+d*1.67+Z*h,(.71,.2,.1),trim,u,d)
         for side in (-1,1):
-            box(p+d*1.64+u*side*.27+Z*2.2,(.088,.17,1.15),wood,u,d)
+            box(p+d*1.73+u*side*.27+Z*2.2,(.11,.29,1.15),wood,u,d)
     q = p+Z*5.84-Y*1.94
     rod(q+Y*2,q-Y*.33,.28,wood)
     flush('Flour mill').scale.z = 1.13
@@ -1384,13 +1438,13 @@ def village():
 
 def crown_mesh(tone):
     # Lobed sprays share folded leaf geometry.
-    for j in range((360,515,465,185)[tone]):
+    for j in range((284,434,377,172)[tone]):
         a = rand(0,tau)
         h = rand(-1,1)
         r = sqrt(1-h*h)*(1+.24*sin((2+tone)*a+h)+.12*cos(5*a-2*h)+.18*cos(a+tone))
         p = (radial(a)*r+Z*(h+.22*cos(3*a+tone)*r+.35*r-1.26*max(0,r-.78)**1.3))*rand(.48,1.04)
         if tone==3:
-            p.z -= .82*r*r
+            p.z -= 1.12*r*r
             p.y *= .54
         p.x += .32*p.y+.17*h
         p.z += .19*p.x-.36*p.y**2-.39*max(0,r-.81)+.13*sin(5*p.x+tone)
@@ -1473,11 +1527,15 @@ def great_oak():
                     if depth < -r:
                         continue
                     gap = (offset-ray*depth).length-clearance
-                    limit = min(limit,gap/(1.42 if eye==aerial_camera else 1.08))
+                    if eye==aerial_camera and roof.z>9 and abs(roof.x)>6:
+                        # Open the east and west rooflines through the outer fans.
+                        gap -= .92
+                        min_radius = min(min_radius,.28) if gap<0 else min_radius
+                    limit = min(limit,gap/(1.68 if eye==aerial_camera else 1.08))
             r = min(r,max(min_radius,limit))
         ob = place('Sun leaves',sprays[tone],p)
         tier = 0 if p.z<16 else 1 if p.z<21 else 2
-        ob.scale = (r*(1.24,1.36,1.17)[tier],r*rand(.7,.91),r*rand(.56,.79)*(.74+.14*tier))
+        ob.scale = (r*(1.14,1.17,1.09)[tier],r*rand(.7,.91),r*rand(.56,.79)*(.89+.17*tier))
         ob.rotation_euler = (rand(-.39,.39),rand(-.27,.24),rand(-.81,.77)+.57*sin(p.y))
     spine = [V(p) for p in [(0,0,-.4),(0,0,1.4),(-.5,.2,3.5),(.2,.54,6),
                              (.72,0,8),(-.3,0,11),(-.64,.7,14),(.4,0,17),(0,0,21)]]
@@ -1493,7 +1551,7 @@ def great_oak():
         limb([d*2.65+Z*1.07,foot+radial(a+1.4)*.52,radial(a+.43)*5.54],[.53,.29,.028])
     for a,r,h,s in nests:
         d = radial(a)
-        limb([Z*(h-4),d*3+Z*(h-3.3),radial(a+.22*sin(4*a))*5.7+Z*(h-1.78),
+        limb([Z*(h-4),radial(a-.39)*3+Z*(h-3.22+.62*sin(3*a)),radial(a+.22*sin(4*a))*5.7+Z*(h-1.78),
               d*r+Z*(h-.59),d*(r+2)+Z*(h-.38)],[.93,.79,.63,.41,.12])
         side = Z.cross(d)
         limb([radial(a+.22*sin(4*a))*5.7+Z*(h-1.78),
@@ -1505,15 +1563,17 @@ def great_oak():
                 for j,(p,r) in enumerate(zip(spine,[3.19,2.58,2.01,1.62,1.41,1.18,.97,.71]))]
         limb(path,[.41,.32,.22,.19,.16,.13,.1,.038],9)
     # Six scaffold forks with open sky between the staggered crowns.
-    for i,(x,y,h,r) in enumerate([(-16,4,14.5,3.42),(-11,6,20.6,4.1),
-            (-2,11,16.6,2.8),(8,7,22.4,3.8),(-3,1,25.2,4.2),(16,3,13.6,3.46)]):
+    for i,(x,y,h,r) in enumerate([(-16,4,14.5,3.42),(-12,6,21.3,4.38),
+            (-1,12,15.2,2.46),(9,8,20.4,3.68),(-4,2,24.8,4.32),(16,3,13.1,3.12)]):
         tip = V((x+.74*sin(2.3*i),y,h+.81*cos(1.72*i)))
         d = V((x,y,0)).normalized()
         side = Z.cross(d)
         base = Z*min(19,h-6.4)
         b = base.lerp(tip,.64)+side*(1.15+1.32*sin(i*4))-Z*(.41+1.44*cos(i*2))
-        limb([base,base.lerp(b,.48)-side*1.52-Z*.67,b,tip-d*1.3-Z*1.56,tip],
-             [.92,.71,.48,.32,.1],17)
+        elbow = base.lerp(b,.46)-side*1.83-Z*(.26+.84*sin(i*2))
+        limb([base,elbow,b,tip-d*1.3-Z*1.56,tip],[1.15,.78,.48,.32,.1],17)
+        limb([base-Z*2.4,base+d*.93-Z*1.11,elbow-side*.54,elbow.lerp(b,.68)],
+             [.58,.54,.29,.046],12)
         if i in (1,3,4):
             high = tip+X*(1.8+sin(i))+Z*(2.32+1.04*cos(i*2))
             limb([tip,tip.lerp(high,.55)-X*.62,high],[.25,.14,.034],9)
@@ -1525,7 +1585,7 @@ def great_oak():
         tuft(tip,r*(1.06 if h>20 else .97),i%2,1.47)
         tuft(b.lerp(tip,.68)-Z*.31+side*.82,r*.72,0)
         tuft(tip+d*r*.53+Z*(1.26*sin(i*4)-.44),r*.65,1)
-        tuft(b.lerp(tip,.36)+Z*(1.38+.92*sin(i))-side*.9,r*.61,0)
+        tuft(b.lerp(tip,.36)+Z*(1.38+.92*sin(i))-side*.9,r*.61,3)
         tuft(tip-d*r*.83+side*r*.48+Z*1.46,r*.68,1)
         for j in range(5):
             q = tip+side*rand(-r,r)+d*rand(-1,1.4)+Z*rand(-1.65,2.45)
@@ -1559,12 +1619,12 @@ def great_oak():
             for j in range(3):
                 root = tip+side*r*(j-1)*.52
                 arch = root+d*r*.56+Z*.32
-                end = arch+d*rand(.48,1.21)-Z*rand(.92,2.76)
+                end = arch+d*rand(.48,1.21)-Z*rand(1.25,3.89)
                 limb([tip,root+d*.43,arch,end],[.12,.097,.062,.012],7)
                 for k in range(3):
                     q = arch.lerp(end,k*.5)+side*.18*sin(i+j+k)
                     shoot = place('Sunlit tips',sprays[2],q)
-                    s = (.91-.22*k)*rand(.72,1.21)
+                    s = (1.12-.26*k)*rand(.72,1.21)
                     shoot.scale = (s,.86*s,1.18*s)
                     shoot.rotation_euler = (.28*sin(j),.21*k,d.to_track_quat('X','Z').to_euler().z)
             rng.setstate(state)
@@ -1766,14 +1826,16 @@ def flight():
                 flare = (Y*cos(j*tau/9)+Z*sin(j*tau/9))*.39
                 tube([-X*1.34,-X*2.14+flare*.79,-X*(2.46+.18*cos(j))+flare],
                      [.048,.09,.018],wood if j%2 else gold,5)
+            coat = material('Courier turquoise',(.018,.48,.55),.42,glow=.39)
             torso = len(verts)
-            tube([Z*.04,Z*.93+X*.26],[.46,.24],teal,12)
+            tube([Z*.04,Z*.93+X*.26],[.46,.24],coat,12)
+            tube([Z*.74+X*.21,Z*.95+X*.26],[.36,.29],gilt,12)
             oval(X*.33+Z*1.24,(.31,.29,.34),plaster)
             oval(X*.29+Z*1.48,(.52,.48,.077),red)
             tube([X*.3+Z*1.49,-X*.09+Z*2.1],[.33,.025],red)
             for sign in (-1,1):
                 d = Y*sign
-                tube([d*.21+Z*.8,d*.37+X*.47+Z*(.49+.12*sign),X*(.83+.11*sign)],[.13,.1,.074],teal)
+                tube([d*.21+Z*.8,d*.37+X*.47+Z*(.49+.12*sign),X*(.83+.11*sign)],[.13,.1,.074],coat)
                 tube([d*.23+Z*.17,d*.39+X*(.42+.14*sign)-Z*.23,d*.38-X*(.27+.24*sign)-Z*(.74+.13*sign)],[.17,.13,.096],trim)
             ob = flush('Rowan • courier of the grove')
             ob.shape_key_add(name='Basis')
@@ -1784,11 +1846,15 @@ def flight():
                 q.y += .17*q.z
             lean.driver_add('value').driver.expression = '.5+.5*sin(frame*.079)'
             scarf.parent = ob
+            key = bpy.data.lights.new('Courier skylight','POINT')
+            key.energy,key.color,key.shadow_soft_size = 124,(1,.77,.46),1.18
+            key.specular_factor = 0
+            place('Hat and scarf light',key,(1.7,-1.66,2.57)).parent = ob
             for axis,amount in enumerate((.21,.17)):
                 scarf.driver_add('location',axis).driver.expression = f'{amount}*(.5+.5*sin(frame*.079))'
         previous = None
         ob.scale = (1.54,)*3 if i else (1.58,)*3
-        route = [(21.6,-10.5,9.45),(18.7,-3,9.6),(17.8,4,10.3),(17,12,10),(14,16,12.6),
+        route = [(23.1,-10.5,9.45),(18.7,-3,9.6),(17.8,4,10.3),(17,12,10),(14,16,12.6),
                  (7,17,12),(-4,16,12),(-11,17,11),(-21,13,9.6),(-23,3,7),
                  (-22,-8,8),(-20,-14,10),(-7,-15,11),(7,-15,10.5),(14,-15,8.3)]
         route.append(route[0])
@@ -2009,6 +2075,13 @@ def cameras():
             focus = [p for ob in procession for p in corners(ob.name)]
         elif cam==hero and scene.frame_current<=112:
             focus = doorway
+            for ob,box,inv,_ in scenery:
+                if not overlap(bounds(box),bounds(doorway)):
+                    continue
+                eye = inv @ cam.location
+                ray = inv @ V((0,-3.55,1.43))-eye
+                if ob.ray_cast(eye,ray.normalized(),distance=ray.length)[0]:
+                    flag(f'door behind {ob.name}')
         elif cam.name=='Cam_Back' or (cam==hero and scene.frame_current<=184):
             focus = rear_subjects
         if focus and not all(margin<=a and b<=1-margin for a,b in bounds(focus)):
