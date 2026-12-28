@@ -24,7 +24,7 @@
 .village-people output:not(:empty){display:block;padding:5px;background:#fff7e8}.village-people[data-notice]:not([open])::after{content:attr(data-notice);display:block;margin-top:4px}
 @media(max-width:650px){.village-people{top:6px;right:6px}.village-people summary{max-width:48vw}header{top:52px}}
 .avatar-tags{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:1}
-.avatar-tag{position:absolute;top:0;left:0;white-space:pre;height:21px;line-height:19px;padding:0 8px;color:#fff9e9;background:#302c23ec;border:1px solid #c9b48b;border-radius:10px;font-size:13px;font-weight:600;box-shadow:0 1px 3px #251d1466}
+.avatar-tag{position:absolute;top:0;left:0;white-space:pre;height:18px;line-height:16px;padding:0 6px;color:#fff9e9;background:#302c23d8;border:1px solid #c9b48b99;border-radius:9px;font-size:11px;font-weight:600;box-shadow:0 1px 2px #251d1455}
 .wardrobe{display:inline-block;vertical-align:middle;margin:4px 8px 2px 0}.wardrobe summary{cursor:pointer;color:#3c492e;padding:5px}.wardrobe[open]{display:block}.wardrobe label{white-space:nowrap}.wardrobe button{margin:5px 2px 2px 0}.sky-clock{display:inline-block;background:#443825cf;border-radius:12px;color:#fff4d8;padding:2px 9px;margin-top:4px}.wardrobe[open] select{margin-top:1px}footer{max-height:55dvh;overflow:auto}.course-notice:not(:empty){display:block;color:#60431c;font-weight:600;margin-top:6px}header,footer{z-index:2}
 .explore-toggle{display:none}
 .oak-action{background:#405437;color:#fff8e9;min-height:44px}
@@ -2409,6 +2409,7 @@ function lightVillage(ms,underwater,now){
 }
 
 const views = {
+  'Grand View':[0,14,4,215,.24,.22],
   'Golden island':[-3,2.8,74,61,2.71,.29], Waterfall:[13,-22,33,110,.48,.14], Reservoir:[-2,19,32,299,1.06,.48],
   Village: [-.8,11.3,0,105.5,.08,.18], 'Whole oak': [0,29,-3,230,.28,.22],
   'Sky Gate':[-25.5,24,21,52*Math.max(1,1.36/Math.max(.84,innerWidth/innerHeight)),1.09,.10],
@@ -14192,6 +14193,7 @@ function resize(){
   cam.aspect=w/h;
   // Account for draw's portrait zoom and the extra depth from the grove to the isle.
   const aspect=Math.max(.84,cam.aspect);
+  views['Grand View'][3]=215*Math.max(1,1.45/aspect);
   views.Village[3]=105.5*Math.max(1,1.6/aspect);
   views.Reservoir[3]=299*Math.max(1,1.04/aspect);
   views['Sky-Bell Grove'][3]=Math.max(58.5,(139-25*cam.aspect)/aspect);
@@ -14215,6 +14217,10 @@ function placeBalloon(at){
 for(const k of ['Walk',...Object.keys(views)]){
   const b=document.createElement('button');b.textContent=k;b.onclick=()=>view(k);buttons.set(k,b);nav.append(b);
 }
+const grandBtn=document.createElement('button');
+grandBtn.className='sky-clock';grandBtn.style.pointerEvents='auto';grandBtn.style.marginLeft='5px';
+grandBtn.textContent='Grand View';grandBtn.onclick=()=>view('Grand View');
+document.querySelector('header').append(grandBtn);
 const joyBase=document.createElement('div'),joyKnob=document.createElement('button');
 joyBase.className='joy-base';joyKnob.className='joy-knob';
 joyKnob.setAttribute('aria-label','Walk forward');joyBase.append(joyKnob);pad.append(joyBase);
@@ -14337,10 +14343,13 @@ setAvatarName(player,localName);
 function placeAvatarNames(){
   const width=canvas.clientWidth,height=canvas.clientHeight,placed=[];
   for(const [body,tag] of tags){
-    headPoint.set(0,body.userData.nameHeight||1.83,0).applyMatrix4(body.matrixWorld).project(cam);
-    tag.hidden=oakUnderworld.active()||!body.visible || headPoint.z < -1 || headPoint.z > 1 ||
+    headPoint.set(0,body.userData.nameHeight||1.83,0).applyMatrix4(body.matrixWorld);
+    const camDist=cam.position.distanceTo(headPoint);
+    headPoint.project(cam);
+    tag.hidden=oakUnderworld.active()||!body.visible||camDist>28||headPoint.z < -1 || headPoint.z > 1 ||
       Math.abs(headPoint.x)>1 || Math.abs(headPoint.y)>1;
     if(tag.hidden)continue;
+    tag.style.opacity=camDist<=16?'1':String(((28-camDist)/12).toFixed(2));
     const half=tag.offsetWidth/2;
     const x=Math.max(half,Math.min(width-half,(headPoint.x+1)*width/2));
     let bottom=(1-headPoint.y)*height/2-4;
