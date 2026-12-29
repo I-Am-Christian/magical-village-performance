@@ -285,7 +285,12 @@ def main() -> int:
                 print(f"5h window low ({p_rem}%). Sleeping {wait_s}s toward reset ({reset_dt.isoformat()})...", flush=True)
                 time.sleep(wait_s)
             else:
-                time.sleep(90)
+                print(f"5h reset time reached ({q.get('primary_resets_at')}). Running live probe to refresh quota...", flush=True)
+                prc, _ = run_codex("Reply with exactly OK.", sandbox="read-only")
+                if prc != 0:
+                    time.sleep(90)
+                else:
+                    time.sleep(5)
             continue
 
         pass_idx += 1
