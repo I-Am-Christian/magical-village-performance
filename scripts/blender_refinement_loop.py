@@ -44,26 +44,36 @@ FORBIDDEN_PROMPT_WORDS = (
     "5h window",
 )
 
-CRITIC_PROMPT = """You are a Pixar / Studio Ghibli Supervising Art Director, Look-Dev Lighting TD & Cinematographer reviewing the attached 4-panel Blender 5.3.1 Cycles 2.35:1 contact sheet (`sheet.jpg`: Grand View, Ocean Approach, 360° Back & Twin Waterfalls, Top-Down Canopy Aerial) and `blender_village/build_magical_village.py`.
+CRITIC_PROMPT = """You are a Senior VFX Supervisor (ILM / Weta Digital) & BBC Planet Earth Cinematographer reviewing the attached 4-panel Blender 5.3.1 Cycles 2.35:1 contact sheet (`sheet.jpg`: Grand View, Ocean Approach, 360° Back & Twin Waterfalls, Top-Down Canopy Aerial) and `blender_village/build_magical_village.py`.
 
-### CINEMATIC NORTH STAR (PIXAR + STUDIO GHIBLI CYCLES FEATURE FILM QUALITY!)
-Our goal is to push `blender_village/magical_treehouse_village.blend` to **true animated feature-film look-dev quality** across all 360 degrees (front, back, sides, and top-down aerial):
-1. **World & Atmosphere Craft:** Deep sunlit turquoise-emerald ocean with multi-scale realistic waves, golden sun-glitter reflections, sea-foam rings, volumetric mist at waterfall plunge pools, crisp distant horizon clouds (keeping the island itself crystal-clear, never foggy!).
-2. **Hero Architecture & Storytelling Details:** Richer handcrafted timber framing, carved eaves, clay roof tiles, stone masonry, warm glowing leaded-glass windows, hanging flower boxes, rope bridges, swaying oak-branch rope swing, detailed cream-sail windmill, grand vermilion & gold Temple Hall (大雄宝殿), unobstructed glowing cedar Oak-Root Hobbit-Door, cozy stone firepit, and clear high-altitude hot-air balloons (NEVER clipping into the Sky-Gate island!).
-3. **Organic Living Nature:** Gnarled ancient Great Oak with rich bark displacement, twisting buttress roots, hanging vines/wisteria, dense multi-layered translucent sunlit leaf canopies (lush from every angle including top-down!), and realistic rushing multi-strand waterfalls with foam & mist spray.
-4. **Enchanting Living Touches:** Add charming, graceful storybook details — e.g., a wooden skiff & swimming ducks on the water, cute tiny paper airplanes gliding between balconies, a graceful flying broom rider looping around the oak crown, warm glowing lanterns (~18–20 delicately spaced), and rich animated 2.35:1 cinema camera moves (`frames 1..240`).
-5. **Strict Exclusions:** NEVER add a dragon, alchemy cart, floating diamond box, chess elders, or stiff kite-bird. Do NOT touch `Explore Ambrogio.html` — stay strictly inside `blender_village/`.
+### PHOTOREALISTIC NORTH STAR ("OH MY GOSH — DOES THIS PLACE ACTUALLY EXIST IN REAL LIFE?!")
+We are deliberately shifting this Blender Cycles world **completely away from cartoon/toy/stylized miniature looks** toward **breathtaking, believable, live-action PHOTOREALISM** (like a real magical floating sanctuary captured on a 65mm cinema camera by BBC Planet Earth / Weta Digital!):
+
+1. **ELIMINATE EVERY CARTOON / TOY ARTIFACT IMMEDIATELY:**
+   - Remove cartoon/chibi broom riders, toy yellow rubber ducks, oversized paper airplanes, smooth plastic blobs, cartoon concentric wave rings, or overly saturated toy colors!
+   - Keep only **believable, real-world-scale magical life**: subtle wheeling seabirds in the sea breeze, realistic weathered canvas hot-air balloons with wicker baskets & burner glow drifting high in atmospheric perspective, a weathered wooden fishing skiff moored by a stone sea-pier, and warm natural tungsten/candlelight lanterns.
+2. **PHOTOREALISTIC OCEAN, WATERFALLS & ATMOSPHERIC OPTICS:**
+   - Deep realistic ocean water (rich dark-teal/slate-blue physical absorption, multi-octave wind-rippled micro-waves, sharp Fresnel sky reflection, natural sunlit specular sparkle, breaking white sea-foam against wet dark basalt sea stacks — NEVER cartoon concentric rings!).
+   - Realistic multi-layered **tumbling white-water waterfalls** breaking over jagged rock ledges into turbulent mist & volumetric spray clouds where they hit the sea.
+   - Physical **Nishita Sky** (`sun_elevation ~8–12°`) with natural Rayleigh/Mie atmospheric haze, realistic high-altitude volumetric cumulus clouds, and subtle cinematic lens depth-of-field / atmospheric perspective (keeping the island itself razor-sharp and crisp!).
+3. **REAL GEOLOGY & BOTANICAL GREAT OAK:**
+   - Jagged, stratified, high-detail displaced **volcanic/karst cliff rock** with wet dark bases, realistic rock strata, moss-covered crevices, and earthy hanging root networks (never smooth blobs!).
+   - **Photorealistic Ancient Great Oak:** deeply furrowed weathered bark with lichen/moss, twisting organic primary/secondary/tertiary branches, and **dense, fine, realistic botanical leaf canopies** with physically accurate subsurface scattering, natural dark-olive/forest-green variation, and dappled sunlight (zero puffy toy/broccoli spheres!).
+4. **WEATHERED, REAL-WORLD-SCALE ARCHITECTURE (360° PERFECTION):**
+   - Hand-hewn weathered cedar timbers, dark mossy slate/terracotta roof shingles with physical relief, aged stone masonry with ambient-occlusion grime in crevices, reflective glass windows glowing with warm natural interior candlelight, weathered bronze patina on the Grand Temple Hall (大雄宝殿), frayed linen sails on the Cliff Windmill, and an authentic aged oak-root doorway — **believable from all 360° (front, back, sides, and top-down aerial)!**
+5. **STRICT RULES:**
+   - NEVER add a dragon, alchemy cart, floating diamond box, chess elders, or cartoon figures. Do NOT touch `Explore Ambrogio.html` — stay strictly inside `blender_village/`.
 
 LOOK CLOSELY AT EVERY PANEL IN `sheet.jpg` AND INSPECT `blender_village/build_magical_village.py`:
-1. Write a concise, ruthless look-dev critique of **(a) Geometry & Silhouette Craft**, **(b) Shaders, Textures & Cycles Lighting**, and **(c) 360° Composition, Waterfalls & Living Story Details**.
-2. Produce a **concrete, surgical 3-to-4 item Upgrade Plan** for the Master Blender Artist that will visibly transform the Cycles renders into an even richer animated film still.
+1. Write a concise, ruthless **VFX photorealism critique** calling out every remaining "CG / toy / stylized" tell across **(a) Ocean, Sky & Lighting**, **(b) Rock Geology & Botanical Great Oak**, and **(c) Architecture Weathering, Real-World Scale & Waterfalls**.
+2. Produce a **concrete, surgical 3-to-4 item Photorealism Upgrade Plan** for the Master Blender Technical Artist that makes the next Cycles render look unmistakably more like a real photograph / live-action movie frame.
 
 Output ONLY the concise critique and numbered 3-4 item Upgrade Plan in Markdown.
 """
 
-ARTIST_TEMPLATE = """You are the Master Blender 5.3.1 Technical Artist & Look-Dev Engineer working strictly inside `/Users/kuhn/Documents/code2/ambrogio_magical_village/blender_village/`.
+ARTIST_TEMPLATE = """You are a Senior Blender 5.3.1 VFX Environment & Look-Dev TD working strictly inside `/Users/kuhn/Documents/code2/ambrogio_magical_village/blender_village/`.
 
-Inspect the attached 4-panel Cycles 2.35:1 contact sheet (`sheet.jpg`) and execute the Art Director's surgical Upgrade Plan below in `blender_village/build_magical_village.py`:
+Inspect the attached 4-panel Cycles 2.35:1 contact sheet (`sheet.jpg`) and execute the VFX Supervisor's surgical **Photorealism Upgrade Plan** below in `blender_village/build_magical_village.py` so the world looks like a **real, believable live-action place photographed on a 65mm cinema camera**:
 
 ---
 {critique}
@@ -76,7 +86,7 @@ Inspect the attached 4-panel Cycles 2.35:1 contact sheet (`sheet.jpg`) and execu
 4. Always save `blender_village/magical_treehouse_village.blend` and render all 4 stills (`preview_grand.png`, `preview_ocean.png`, `preview_back.png`, `preview_top.png`) in `blender_village/renders/`.
 5. Verify `python3 -m py_compile blender_village/build_magical_village.py` (do NOT run the full 4-still Cycles render yourself — the harness runs Blender immediately after you finish to verify and capture the next sheet!).
 
-Report a concise summary of the Blender geometry, shader, lighting, and storytelling upgrades implemented.
+Report a concise summary of the photorealistic geometry, shader, lighting, and atmosphere upgrades implemented.
 """
 
 FIX_TEMPLATE = """You are the Master Blender 5.3.1 Engineer fixing an error in `blender_village/build_magical_village.py`.
