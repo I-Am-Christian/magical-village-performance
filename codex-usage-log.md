@@ -152,3 +152,4 @@
 | 2026-12-30 15:13 | `pacer` | `95e984c` | **92.0%** | 8.0% | `2027-01-06 10:58:24` | 51.0% | Blender Pass 5: VFX Photorealism Critique |
 | 2026-12-30 15:24 | `pacer` | `7b32c99` | **91.0%** | 9.0% | `2027-01-06 10:58:24` | 42.0% | Blender Pass 6: VFX Photorealism Critique — Pass 06 |
 | 2026-12-30 15:39 | `pacer` | `631cf3a` | **89.0%** | 11.0% | `2027-01-06 10:58:24` | 28.0% | Blender Pass 7: VFX Photorealism Critique — Pass 07 |
+| 2026-12-30 15:51 | `pacer` | `c13f5b0` | **86.0%** | 14.0% | `2027-01-06 10:58:24` | 10.0% | Blender Pass 8: VFX Photorealism Critique — Pass 08 |
