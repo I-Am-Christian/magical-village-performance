@@ -39,8 +39,8 @@ def test_world(tmp_path):
             assert 1.4 < distance < 2.02 and not falling, results
         coverage = page.evaluate("""()=>{
           const w=testWorld, report={};
-          // Drop onto real triangles outside the old walkable ellipse and onto the dam crest.
-          for(const [name,x,z,start] of [['outer cliff',30,5,5],['dam crest',73,32,-39],['balcony',-8,-14.04,23]]){
+          // Drop onto real triangles outside the old walkable ellipse and into the open sea past the old lake edge.
+          for(const [name,x,z,start] of [['outer cliff',30,5,5],['open sea',73,32,-39],['balcony',-8,-14.04,23]]){
             w.go(x,start,z);w.pressJump();
             for(let i=0;i<400&&w.airborne();i++)w.advanceJump(.01,0,0);
             report[name]=[w.position.y,w.position.x,w.airborne()];
@@ -78,9 +78,9 @@ def test_world(tmp_path):
           report.route=route;return report;
         }""")
         assert coverage["outer cliff"][0] >= -.05 and coverage["outer cliff"][1] == 30
-        assert -43.4 < coverage["dam crest"][0] < -42
+        assert abs(coverage["open sea"][0] + 47.95) < .01
         assert 20.9 <= coverage["balcony"][0] <= 22.3
-        assert not any(coverage[name][2] for name in ("outer cliff", "dam crest", "balcony"))
+        assert not any(coverage[name][2] for name in ("outer cliff", "open sea", "balcony"))
         assert coverage["flightOffset"] < 2.05 and coverage["underside"] < -1.5
         assert coverage["crossings"] == [True]*10
         assert coverage["route"] == list(range(1, 16)), coverage

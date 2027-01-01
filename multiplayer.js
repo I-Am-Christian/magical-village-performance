@@ -172,8 +172,8 @@ export function joinVillage(client, { scene, position, heading, riding, visitorI
   }
   function valid(p) {
     return p && typeof p.id === 'string' && /^[a-f0-9-]{36}$/i.test(p.id) &&
-      [p.x,p.y,p.z,p.yaw].every(Number.isFinite) && Math.abs(p.x)<=150 &&
-      Math.abs(p.z)<=150 && p.y>=-48 && p.y<=155 && typeof p.riding==='boolean';
+      [p.x,p.y,p.z,p.yaw].every(Number.isFinite) && Math.abs(p.x)<=(p.y<-45?3050:150) &&
+      Math.abs(p.z)<=(p.y<-45?3050:150) && p.y>=-130 && p.y<=155 && typeof p.riding==='boolean';
   }
   function outfit(key,look) {
     if(createVisitor){
@@ -228,6 +228,20 @@ export function joinVillage(client, { scene, position, heading, riding, visitorI
       scene.add(peer.balloon);visitorBalloons?.add(peer.balloon.position);
     }else if(!at && peer.balloon){visitorBalloons?.delete(peer.balloon.position);scene.remove(peer.balloon);peer.balloon=null}
     if(at)peer.balloon.position.fromArray(at);
+    // A passenger sits in the stern, facing the bow.
+    if(p.boat===true&&!peer.boat){
+      peer.boat=new THREE.Group();
+      const wood=new THREE.MeshStandardMaterial({color:0x784328}),trim=new THREE.MeshStandardMaterial({color:0xc58646});
+      for(let i=-6;i<=6;i++){
+        const u=i/6,width=1.74-1.45*u*u,y=.255+.41*u**4;
+        for(const [mat,x,Y,w,h] of [[wood,0,y-.1,width,.26],[wood,width*.48,y+.14,.14,.5],[wood,-width*.48,y+.14,.14,.5],[trim,width*.48,y+.42,.17,.08],[trim,-width*.48,y+.42,.17,.08]]){
+          const plank=new THREE.Mesh(new THREE.BoxGeometry(w,h,.42),mat);plank.position.set(x,Y,-1.34+i*.36);peer.boat.add(plank);
+        }
+      }
+      peer.body.add(peer.boat);
+    }else if(p.boat!==true&&peer.boat){
+      peer.body.remove(peer.boat);peer.boat.traverse(o=>{o.geometry?.dispose();o.material?.dispose()});peer.boat=null;
+    }
     if(wasRiding!==peer.riding)people.refresh(peers,ready);
     draw();
   }
@@ -358,7 +372,7 @@ export function joinVillage(client, { scene, position, heading, riding, visitorI
         if(balloon && peer.riding && !peer.claim)balloon.position.copy(body.position);
         changed=true;
       }
-      if(body.userData.animateAction?.(now,broomOwner===peer.body.userData.visitorId,peer.jump))changed=true;
+      if(body.userData.animateAction?.(now,broomOwner===peer.body.userData.visitorId||Boolean(peer.boat),peer.jump))changed=true;
       if(broomOwner===peer.body.userData.visitorId)broomState(broomOwner,body.position,body.rotation.y);
     }
     if(changed)draw();
