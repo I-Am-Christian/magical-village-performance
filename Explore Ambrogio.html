@@ -19253,7 +19253,23 @@ const LivingVillageLife=(()=>{
   const outdoors=new THREE.Group();
   makeTreehouseEcosystem();
   outdoors.name='LivingVillageLife · Treehouse Ecosystem';scene.add(outdoors);
-  fixed.updateMatrixWorld();
+  fixed.updateMatrixWorld();moving.updateMatrixWorld();
+  // Thousands of eyes, buttons and knuckles share the head-sized ball. Give small ones
+  // fewer segments, keeping every outline within the facet error of the largest heads.
+  const beads=[[.07,8,6],[.13,12,8],[.26,16,11]].map(([size,w,h])=>({size,shape:new THREE.SphereGeometry(.5,w,h)}));
+  const extent=new THREE.Vector3();
+  for(const [key,batch] of [...batches]){
+    if(batch.shape!==portrait)continue;
+    batches.delete(key);
+    for(const item of batch.items){
+      extent.setFromMatrixScale(item.o.matrixWorld);
+      const size=Math.max(extent.x,extent.y,extent.z);
+      // Parts that start hidden at zero scale keep the full shape.
+      const shape=size>0&&beads.find(bead=>size<=bead.size)?.shape||portrait,tier=key+'/'+shape.id;
+      if(!batches.has(tier))batches.set(tier,{...batch,shape,items:[]});
+      batches.get(tier).items.push(item);
+    }
+  }
   const updates=[],hullUpdates=[],billboard=new THREE.Matrix4(),center=new THREE.Vector3(),scale=new THREE.Vector3();
   for(const {shape,mat,items} of batches.values()){
     const mesh=new THREE.InstancedMesh(shape,mat,items.length);
@@ -19579,7 +19595,8 @@ function frame(now){
     for(let i=patronusInstances.length-1;i>=0;i--){
       const p=patronusInstances[i];
       if(now>=p.until||!p.owner||!p.owner.parent){
-        lamps.delete(p.spirit.light);scene.remove(p.spirit.group);patronusInstances.splice(i,1);continue;
+        lamps.delete(p.spirit.light);scene.remove(p.spirit.group);
+        p.spirit.group.traverse(o=>o.geometry?.dispose());patronusInstances.splice(i,1);continue;
       }
       const life=(now-p.start)/(p.until-p.start);
       const fade=Math.min(1,life*9,(1-life)*5);
