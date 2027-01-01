@@ -9401,15 +9401,18 @@ function animateRituals(now,underwater){
 }
 
 // Lumos & Patronus (Spirit Animal) magic system.
+// Keep lumosGroup + lumosLight always visible (toggle intensity 0 <-> 4.8) so Three.js never recompiles scene shaders on toggle.
 let lumosOn=false,sendPatronus=()=>{};
-const lumosGroup=new THREE.Group();lumosGroup.name='Lumos light orb';lumosGroup.visible=false;scene.add(lumosGroup);
+const lumosGroup=new THREE.Group();lumosGroup.name='Lumos light orb';scene.add(lumosGroup);
 const lumosOrbMat=new THREE.MeshBasicMaterial({userData:{noSnow:true},color:0xfff9e2});
-const lumosOrb=new THREE.Mesh(new THREE.SphereGeometry(.12,10,8),lumosOrbMat);
-const lumosHalo=new THREE.Mesh(new THREE.SphereGeometry(.26,10,8),new THREE.MeshBasicMaterial({color:0xc9ebff,transparent:true,opacity:.35,blending:THREE.AdditiveBlending,depthWrite:false}));
-const lumosLight=new THREE.PointLight(0xeef6ff,4.8,26);
+const lumosOrb=new THREE.Mesh(new THREE.SphereGeometry(.12,10,8),lumosOrbMat);lumosOrb.visible=false;
+const lumosHalo=new THREE.Mesh(new THREE.SphereGeometry(.26,10,8),new THREE.MeshBasicMaterial({color:0xc9ebff,transparent:true,opacity:.35,blending:THREE.AdditiveBlending,depthWrite:false}));lumosHalo.visible=false;
+const lumosLight=new THREE.PointLight(0xeef6ff,0,26);
 lumosGroup.add(lumosOrb,lumosHalo,lumosLight);
 lumosButton.onclick=()=>{
-  lumosOn=!lumosOn;lumosGroup.visible=lumosOn;
+  lumosOn=!lumosOn;
+  lumosOrb.visible=lumosHalo.visible=lumosOn;
+  lumosLight.intensity=lumosOn?4.8:0;
   lumosButton.setAttribute('aria-pressed',String(lumosOn));
   if(lumosOn){playChime(987.77);greetBuilder()}
   networkChanged();hud();draw();lumosButton.blur();
@@ -19297,9 +19300,9 @@ function frame(now){
     seasonUniforms.uFlurry.value.set(narniaPos.x,narniaPos.z,snowUniforms.uIntensity.value);
     narniaSnow.visible=snowUniforms.uIntensity.value>.001;
     narniaLight.intensity=3.2+.45*Math.sin(elapsed*6.2)+1.1*nightGlow;
-    // Lumos floating orb beside the player.
-    if(lumosOn){
-      lumosGroup.visible=true;
+    // Lumos floating orb beside the player (intensity-driven to avoid WebGL shader recompile stutter).
+    lumosOrb.visible=lumosHalo.visible=lumosOn&&!movie.active;
+    if(lumosOn&&!movie.active){
       const fx=-Math.sin(facing),fz=-Math.cos(facing),rx=Math.cos(facing),rz=-Math.sin(facing);
       lumosGroup.position.set(
         position.x+fx*.62+rx*.42,
@@ -19307,6 +19310,9 @@ function frame(now){
         position.z+fz*.62+rz*.42
       );
       lumosHalo.scale.setScalar(1+.14*Math.sin(elapsed*5.0));
+      lumosLight.intensity=4.8+.35*Math.sin(elapsed*5.0);
+    }else{
+      lumosLight.intensity=0;
     }
     // Animate active Patronus spirit animals (local + multiplayer friends).
     for(let i=patronusInstances.length-1;i>=0;i--){
