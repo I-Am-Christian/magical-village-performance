@@ -19,7 +19,7 @@
 - In **Sky-Bell Grove**, click the bronze bell to ring it or choose a meditation cushion to sit.
 - **Mood & Weather** offers six moods, including Rainy Dusk, with separate toggles for Rain, Snow, Water, Chimes, and Music.
 - In *Starlight Hollow*, slip between the oak roots to read *Notes from the Keeper*. Kuhn, you can update the notes anytime by editing [`keeper-notes.json`](./keeper-notes.json).
-- The *3D Artist Chronicle Billboard* tells the village’s story through entries from [`artist-journal.json`](./artist-journal.json).
+- Four old billboards are hidden on the lakebed beneath the island. Dive to find them, then click one. The *3D Artist Chronicle Billboard* tells the village’s story through entries from [`artist-journal.json`](./artist-journal.json).
 
 ## Explore the village
 
