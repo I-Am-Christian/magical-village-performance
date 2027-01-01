@@ -81,12 +81,6 @@ body.filming>:is(header,footer,.avatar-tags,.village-people){opacity:0;pointer-e
 #filmDock .transport{flex-wrap:wrap}
 body:has(#welcome) h1{visibility:hidden}
 #welcome{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at 58% 48%,transparent 38%,#461d1059);z-index:1}
-#theater{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:0;background:#060708;overflow:hidden}
-#theater::backdrop{background:#060708}
-#theater video{display:block;width:100%;height:100%;object-fit:contain}
-#theater button{position:absolute;top:max(16px,env(safe-area-inset-top));right:max(16px,env(safe-area-inset-right));border-radius:30px;padding:12px 20px;background:#16140fdd;color:#ffe8bb;border:1px solid #edcb8977;font:600 14px system-ui;cursor:pointer}
-#theater button:last-child{top:50%;right:50%;transform:translate(50%,-50%);white-space:nowrap;background:#ffdfa2;color:#352818}
-#theater button:is(:hover,:focus-visible){outline:2px solid #fff2cf}
 #welcome article{position:absolute;top:20%;left:4%;padding:21px;width:min(354px,42vw);border:1px solid #edd499a1;border-radius:24px 5px;background:linear-gradient(145deg,#162e2cf5,#33291fd9);color:#ffefd1;box-shadow:0 12px 36px #31190d38;text-align:center;font:italic 16px Georgia,serif}
 #welcome h2{font:normal clamp(23px,2.2vw,32px)/1.1 Georgia,serif;margin:0;text-wrap:balance}
 #welcome span{display:block;font:normal 15px/1.8 Georgia,serif;color:#f2cd89}
@@ -871,7 +865,12 @@ for(const mesh of g.meshes){if(['Priest','Teacher','Pupil','Blacksmith','Crown b
    if(solid&&!balloonPhase)solidMeshes.push(part);
  }
 }}
-const horizonFog=new THREE.Fog(0xbfe0f5,340,680),localFog=new THREE.FogExp2(0x2c1b10,.011);
+// Linear and exponential fog share one shader, so a dive or a tent visit never recompiles the village.
+// A negative near distance carries the exponential density.
+THREE.ShaderChunk.fog_fragment=THREE.ShaderChunk.fog_fragment.replace('smoothstep( fogNear, fogFar, vFogDepth )',
+  'fogNear<0. ? 1.-exp(-fogNear*fogNear*vFogDepth*vFogDepth) : smoothstep(fogNear,fogFar,vFogDepth)');
+const horizonFog=new THREE.Fog(0xbfe0f5,340,680),localFog=new THREE.Fog(0x2c1b10,-.011,1);
+Object.defineProperty(localFog,'density',{get(){return -this.near},set(v){this.near=-v}});
 scene.fog=horizonFog;
 const inland=[scene.getObjectByName('Reservoir dam')],ridgeMats=[],ridgeDay=[0x497f78,0x6093a0,0x83b4d0].map(h=>new THREE.Color(h)),ridgeDusk=[0x6a5c69,0x826d75,0x9d837d].map(h=>new THREE.Color(h)),ridgeNight=[0x1d2b44,0x243551,0x2c3f5d].map(h=>new THREE.Color(h));
 for(let j=0;j<3;j++){
@@ -8493,7 +8492,48 @@ function addMeadowTerraces(){
 }
 const terraces=addMeadowTerraces();
 const lakeFloor=buildWorldCollision([seabed]);
+// Draw the still parts of a building together, one mesh for each material and shadow setting.
+function mergeStill(root,moving){
+  root.updateMatrixWorld(true);
+  const sets=new Map(),origin=root.matrixWorld.clone().invert(),normal=new THREE.Matrix3(),v=new THREE.Vector3();
+  function collect(o){
+    if(moving.has(o)||!o.visible)return;
+    for(const child of o.children)collect(child);
+    if(!o.isMesh||o.isInstancedMesh||o.children.length||Array.isArray(o.material)||o.material.transparent||o.renderOrder)return;
+    const names=Object.keys(o.geometry.attributes).sort();
+    if(names.join()!=='normal,position,uv')return;
+    const key=[o.material.id,o.castShadow,o.receiveShadow].join();
+    if(!sets.has(key))sets.set(key,[]);
+    sets.get(key).push(o);
+  }
+  collect(root);
+  for(const parts of sets.values()){
+    if(parts.length<2)continue;
+    const position=[],normals=[],uv=[],index=[];
+    for(const {geometry:geo,matrixWorld} of parts){
+      const base=position.length/3,a=geo.attributes,m=origin.clone().multiply(matrixWorld);
+      normal.getNormalMatrix(m);
+      for(let i=0;i<a.position.count;i++){
+        v.fromBufferAttribute(a.position,i).applyMatrix4(m);position.push(v.x,v.y,v.z);
+        v.fromBufferAttribute(a.normal,i).applyMatrix3(normal).normalize();normals.push(v.x,v.y,v.z);
+        uv.push(a.uv.getX(i),a.uv.getY(i));
+      }
+      const count=geo.index?geo.index.count:a.position.count,flip=m.determinant()<0;
+      for(let i=0;i<count;i+=3)for(const k of flip?[0,2,1]:[0,1,2])index.push(base+(geo.index?geo.index.getX(i+k):i+k));
+    }
+    const geo=new THREE.BufferGeometry();
+    geo.setAttribute('position',new THREE.Float32BufferAttribute(position,3));
+    geo.setAttribute('normal',new THREE.Float32BufferAttribute(normals,3));
+    geo.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
+    geo.setIndex(index);
+    const mesh=new THREE.Mesh(geo,parts[0].material);mesh.name='Still parts';
+    mesh.castShadow=parts[0].castShadow;mesh.receiveShadow=parts[0].receiveShadow;
+    for(const o of parts)o.removeFromParent();
+    root.add(mesh);
+  }
+}
 const scenery=buildWorldCollision(solidMeshes),balloonHull=buildWorldCollision(shuttle);
+mergeStill(mahavira,new Set([...silkMotions,...votiveFlames]));
 const visitorBalloons=new Set(),visitorBodies=new Set(residents.values());
 const hullFrom=new THREE.Vector3(),hullCamera=new THREE.Vector3();
 function forNearbyBalloons(x,z,radius,check){
@@ -10229,7 +10269,8 @@ function acknowledge(head,t,phase,available=1){
 }
 // Both the instanced villagers and the hearth puppets use this sculpt.
 const clayDoll=(()=>{
-  const peach=new THREE.SphereGeometry(.5,64,40),v=peach.attributes.position,colors=[];
+  function cheekyHead(w,h){
+  const peach=new THREE.SphereGeometry(.5,w,h),v=peach.attributes.position,colors=[];
   // Full cheeks and a softly squared jaw. Bake the blush into the skin, including its falloff.
   for(let i=0;i<v.count;i++){
     const x=2*v.getX(i),y=2*v.getY(i),z=2*v.getZ(i);
@@ -10240,6 +10281,9 @@ const clayDoll=(()=>{
   }
   peach.computeVertexNormals();
   peach.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
+  return peach;
+  }
+  const peach=cheekyHead(64,40),farPeach=cheekyHead(32,20);
   const ball=new THREE.SphereGeometry(.5,24,16);
   const arc=new THREE.TorusGeometry(.057,.006,8,24,Math.PI);
   const matte=new THREE.MeshStandardMaterial({roughness:.78});
@@ -10280,7 +10324,7 @@ const clayDoll=(()=>{
     add(smile,arc,0x76392d,0,0,0,.76,.32,.92,matte).rotation.z=Math.PI;
     return {eyes,brows,smile};
   }
-  return {ball,skin,matte,patent,glass,glint,eye,face};
+  return {ball,peach,farPeach,skin,matte,patent,glass,glint,eye,face};
 })();
 function makeOakUnderworld(){
   const V=THREE.Vector3,center=new V(220,80,-220),inside=new THREE.Scene();
@@ -11145,7 +11189,7 @@ function makeOakUnderworld(){
     })
       .catch(error=>console.warn('Warming the hearth by rendering',error))
       .then(()=>{
-        if(!animate||filmReady||theater.open)return;
+        if(!animate||filmReady)return;
         const previous=r.getRenderTarget(),target=new THREE.WebGLRenderTarget(64,36);
         try{
           r.setRenderTarget(target);
@@ -11163,7 +11207,7 @@ function makeOakUnderworld(){
     if(player.parent!==parent)parent.add(player);
     doorway(movie.active?movie.time:atmos.time.value);
     if(!indoor){
-      updateLamps();r.render(scene,cam);
+      LivingVillageLife.cull();updateLamps();r.render(scene,cam);
       if(movie.active&&movie.overlap)dissolve(movie.overlap);
       return;
     }
@@ -12045,7 +12089,7 @@ canvas.addEventListener('pointerup',e=>{
     if(nHit[0].object.userData.keeperHollow){openKeeper();return}
     if(nHit[0].object.userData.cinemaBoard){
       canvas.style.cursor='';
-      openFilm();
+      window.villageMovie.start();
       return;
     }
     if(nHit[0].object===artistBoardHit){openArtistJournal();return}
@@ -14637,7 +14681,6 @@ function mixAmbience(){
 }
 const millDelta=new THREE.Vector3(),millView=new THREE.Quaternion(),footPoint=new THREE.Vector3();
 function initAudio(){
-  if(theater.open)return;
   if(audioCtx)return audioCtx.state==='running'?null:audioCtx.resume();
   const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
   audioCtx=new AC();
@@ -15528,14 +15571,14 @@ function VillageMovieDirector(){
     else unlock();
     wake();
   },true);
-  watch.onclick=openFilm;leave.onclick=stop;ui.oncancel=e=>{e.preventDefault();stop()};
+  watch.onclick=()=>start();leave.onclick=stop;ui.oncancel=e=>{e.preventDefault();stop()};
   ui.onpointermove=wake;
   ui.onpointerdown=e=>{if(e.target!==soundButton&&(soundPending||audioOn&&audioCtx?.state!=='running'))unlock();wake()};
   playButton.onclick=()=>playback(!playing);range.oninput=()=>seek(range.valueAsNumber);
   speedButton.onclick=()=>{score.hush();speed=speed===1?1.5:speed===1.5 ? .75 : 1;speedButton.textContent=speed+'×';wake()};
   window.addEventListener('keydown',e=>{
     if(e.ctrlKey||e.altKey||e.metaKey||e.isComposing||e.target.isContentEditable||e.target.closest?.('textarea,select,input:not([type=range])'))return;
-    if(e.key.toLowerCase()==='m'){e.preventDefault();if(!e.repeat)openFilm()}
+    if(e.key.toLowerCase()==='m'){e.preventDefault();if(!e.repeat)toggle()}
     if(saved){if(e.target!==soundButton)unlock();wake();e.stopPropagation()}
   },true);
   window.addEventListener('pagehide',()=>{
@@ -15605,13 +15648,9 @@ function VillageMovieDirector(){
     inspection=view;ui.style.setProperty('--bar','0px');setHud(false);
     playhead=18;lastSky=-Infinity;compose();
   };
-  window.villageMovie=authoring?{bellTimes,start,stop,toggle,setHud,play(){start();playback(true)},pause(){if(saved)playback(false)},seek:seekFrame,
+  window.villageMovie={bellTimes,start,stop,toggle,setHud,play(){start();playback(true)},pause(){if(saved)playback(false)},seek:seekFrame,
     setAct(i){if(Number.isInteger(i)&&chapters[i])seek(chapters[i].start)},
-    getState:()=>({active:!!saved,playing,time:playhead,sourceTime:time,cut:'full',duration,speed,filmReady:oakUnderworld.filmReady,act:chapter,hour,recording:recorder?.state==='recording'}),get acts(){return chapters}}:{
-    start:openFilm,stop:closeFilm,toggle:()=>theater.open?closeFilm():openFilm(),
-    play:()=>theater.open?filmVideo.play():openFilm(),pause:()=>filmVideo.pause(),
-    getState:()=>({active:theater.open,playing:!filmVideo.paused,time:filmVideo.currentTime,duration:filmVideo.duration})
-  };
+    getState:()=>({active:!!saved,playing,time:playhead,sourceTime:time,cut:'full',duration,speed,filmReady:oakUnderworld.filmReady,act:chapter,hour,recording:recorder?.state==='recording'}),get acts(){return chapters}};
   return {get active(){return !!saved},get panoramic(){return !!inspection},get playing(){return playing},get time(){return time},
     get overlap(){return overlap},
     get bellAge(){return playhead-(bellTimes.findLast(at=>at<=playhead)??-Infinity)},
@@ -15619,38 +15658,6 @@ function VillageMovieDirector(){
     get dawn(){return saved&&!inspection?1-smooth(playhead,12,20):0},get ms(){return sky*1000},aim,ferry,tick,compose,afterRender,wake,hush:()=>score.hush()};
 }
 let welcome=null;
-const theater=document.createElement('dialog');
-theater.id='theater';theater.ariaLabel='Village cinema';
-theater.innerHTML=`<video src="./assets/magical_village_film.mp4" controls playsinline preload="metadata"></video>
-  <button autofocus>✕ 返回村庄 · Back to Village</button>
-  <button hidden>Enter Village / 进入探索</button>`;
-document.body.append(theater);
-const [filmVideo,backToVillage,enterVillage]=theater.children;
-let resumeAudio=false,frameId;
-function openFilm(){
-  if(theater.open)return;
-  dismissWelcome();closeCamera();
-  keys.clear();resetJoy();fingers.clear();releaseJump();swimChimeStart=0;
-  cancelAnimationFrame(frameId);
-  resumeAudio=audioCtx?.state==='running';
-  if(resumeAudio)audioCtx.suspend();
-  enterVillage.hidden=true;
-  theater.showModal();
-  filmVideo.currentTime=0;
-  // A direct movie URL may require the visitor to press Play.
-  filmVideo.play().catch(()=>{if(theater.open)filmVideo.focus()});
-}
-function closeFilm(){
-  if(!theater.open)return;
-  filmVideo.pause();theater.close();
-  if(resumeAudio)audioCtx.resume();
-  last=performance.now();lastAmbient=-Infinity;needsRender=true;
-  frameId=requestAnimationFrame(frame);
-}
-backToVillage.onclick=enterVillage.onclick=closeFilm;
-theater.oncancel=e=>{e.preventDefault();closeFilm()};
-filmVideo.onended=()=>{enterVillage.hidden=false;enterVillage.focus()};
-filmVideo.onplay=()=>{enterVillage.hidden=true};
 const movie=VillageMovieDirector();
 // Borrow the orbit controls without changing the visitor's walk or saved view.
 const postcard=document.createElement('button'),bar=document.createElement('div'),guide=document.createElement('div');
@@ -19270,6 +19277,75 @@ const LivingVillageLife=(()=>{
       batches.get(tier).items.push(item);
     }
   }
+  // Distant heads and balls swap to fewer facets while the outline error stays under half a pixel.
+  // Each row holds the full shape, its light version and the largest light radius in pixels.
+  const lighter=new Map([[clayDoll.peach,[clayDoll.farPeach,45]],[portrait,[beads[1].shape,10]],[beads[2].shape,[beads[0].shape,5]]]);
+  const planes=new THREE.Frustum(),lens=new THREE.Matrix4(),seen=new THREE.Matrix4();
+  let pixels=1,fresh=false;
+  // Upload only the moving parts that the camera can resolve.
+  function crowd(mesh,shape,dynamic,parent){
+    const row=lighter.get(shape),bins=[{mesh}],n=dynamic.length,tints=new Float32Array(n*3),tint=new THREE.Color();
+    if(row){
+      const far=new THREE.InstancedMesh(row[0],mesh.material,n);
+      far.name=mesh.name;far.receiveShadow=mesh.receiveShadow;far.renderOrder=mesh.renderOrder;
+      parent.add(far);bins.push({mesh:far});
+    }
+    for(let i=0;i<n;i++)tint.set(dynamic[i].color).toArray(tints,i*3);
+    for(const bin of bins){
+      const {mesh}=bin;
+      mesh.frustumCulled=false;mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+      mesh.instanceColor=new THREE.InstancedBufferAttribute(new Float32Array(n*3),3).setUsage(THREE.DynamicDrawUsage);
+      bin.order=new Int32Array(n).fill(-1);bin.place={start:0,count:0};bin.paint={start:0,count:0};
+    }
+    shape.computeBoundingSphere();
+    const {center:c,radius}=shape.boundingSphere,eye=cam.position;
+    return ()=>{
+      for(const bin of bins)bin.n=bin.changed=0;
+      next:for(let i=0;i<n;i++){
+        const e=dynamic[i].o.matrixWorld.elements;
+        const size=radius*Math.sqrt(Math.max(e[0]*e[0]+e[1]*e[1]+e[2]*e[2],e[4]*e[4]+e[5]*e[5]+e[6]*e[6],e[8]*e[8]+e[9]*e[9]+e[10]*e[10]));
+        const x=e[0]*c.x+e[4]*c.y+e[8]*c.z+e[12],y=e[1]*c.x+e[5]*c.y+e[9]*c.z+e[13],z=e[2]*c.x+e[6]*c.y+e[10]*c.z+e[14];
+        for(const {normal:p,constant} of planes.planes)if(p.x*x+p.y*y+p.z*z+constant<-size)continue next;
+        const reach=size*pixels/Math.max(.01,Math.hypot(x-eye.x,y-eye.y,z-eye.z));
+        if(reach<.3)continue;
+        const bin=bins[row&&reach<row[1]?1:0],k=bin.n++;
+        bin.mesh.instanceMatrix.array.set(e,k*16);
+        if(bin.order[k]!==i){
+          bin.order[k]=i;bin.changed=1;
+          const paint=bin.mesh.instanceColor.array;
+          paint[k*3]=tints[i*3];paint[k*3+1]=tints[i*3+1];paint[k*3+2]=tints[i*3+2];
+        }
+      }
+      for(const {mesh,n,changed,place,paint} of bins){
+        mesh.count=n;mesh.visible=n>0;
+        if(!n)continue;
+        place.count=n*16;
+        mesh.instanceMatrix.clearUpdateRanges();mesh.instanceMatrix.updateRanges.push(place);
+        mesh.instanceMatrix.needsUpdate=true;
+        if(changed){
+          paint.count=n*3;
+          mesh.instanceColor.clearUpdateRanges();mesh.instanceColor.updateRanges.push(paint);
+          mesh.instanceColor.needsUpdate=true;
+        }
+      }
+    };
+  }
+  // Split large still batches into neighborhoods, so the camera can skip whole ones.
+  for(const [key,batch] of [...batches]){
+    const {shape,mat,items}=batch;
+    if(mat.transparent)continue;
+    const still=items.filter(({o})=>{let root=o;while(root.parent)root=root.parent;return root!==moving});
+    if(still.length===items.length&&still.length<400)continue;
+    const heavy=(shape.index||shape.attributes.position).count/3*still.length>40000;
+    batches.delete(key);
+    const groups=new Map(still.length<items.length?[['moving',items.filter(item=>!still.includes(item))]]:[]);
+    for(const item of still){
+      const e=item.o.matrixWorld.elements,cell=heavy?Math.floor(e[12]/36)+'/'+Math.floor(e[14]/36):'still';
+      if(!groups.has(cell))groups.set(cell,[]);
+      groups.get(cell).push(item);
+    }
+    for(const [cell,some] of groups)batches.set(key+'/'+cell,{...batch,items:some});
+  }
   const updates=[],hullUpdates=[],billboard=new THREE.Matrix4(),center=new THREE.Vector3(),scale=new THREE.Vector3();
   for(const {shape,mat,items} of batches.values()){
     const mesh=new THREE.InstancedMesh(shape,mat,items.length);
@@ -19289,10 +19365,13 @@ const LivingVillageLife=(()=>{
          !mat.transparent&&Math.max(...o.scale.toArray())>=.55){
         addFixture(shape,o.matrixWorld);
       }
-      if(moves)dynamic.push({i,o,face});
+      if(moves)dynamic.push({i,o,face,color});
       else mesh.setMatrixAt(i,o.matrixWorld);
     }
-    if(dynamic.length){
+    const parent=items[0].o.parent,hull=isHull(parent,shape);
+    const home=parent===boatSlip||hull?scene:outdoors;
+    if(dynamic.length===items.length&&!mat.transparent&&!dynamic[0].face)updates.push(crowd(mesh,shape,dynamic,home));
+    else if(dynamic.length){
       mesh.frustumCulled=false;
       mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
       const range={start:0,count:dynamic.length*16};
@@ -19309,19 +19388,16 @@ const LivingVillageLife=(()=>{
         mesh.instanceMatrix.needsUpdate=true;
       });
     }
-    const parent=items[0].o.parent;
-    const hull=isHull(parent,shape);
-    if(hull&&dynamic.length)hullUpdates.push(updates.at(-1));
-    (parent===boatSlip||hull?scene:outdoors).add(mesh);
+    if(home===scene&&dynamic.length)hullUpdates.push(updates.at(-1));
+    home.add(mesh);
   }
   let previous;
-  return t=>{
+  function animateLife(t){
     steerBoat(t);
     outdoors.visible=(!inTent||movie.active)&&cam.position.y>=lakeY-.05;
     for(const {part} of scenicBalloons)part.visible=outdoors.visible;
     if(!outdoors.visible){
-      previous=undefined;boat.updateMatrixWorld();
-      for(const upload of hullUpdates)upload();
+      previous=undefined;boat.updateMatrixWorld();fresh=true;
       return;
     }
     if(movie.active&&!movie.playing&&t===previous)return;
@@ -19338,9 +19414,18 @@ const LivingVillageLife=(()=>{
       wake.opacity=movie.active?.61:.26;
       for(const animate of lakeDetails)animate(t);
     }
-    moving.updateMatrixWorld();
-    for(const upload of updates)upload();
+    moving.updateMatrixWorld();fresh=true;
+  }
+  // Run after the camera settles, just before drawing.
+  animateLife.cull=()=>{
+    cam.updateMatrixWorld();
+    lens.copy(cam.matrixWorld).invert().premultiply(cam.projectionMatrix);
+    if(!fresh&&lens.equals(seen))return;
+    fresh=false;seen.copy(lens);planes.setFromProjectionMatrix(lens);
+    pixels=cam.projectionMatrix.elements[5]*r.domElement.height/2;
+    for(const upload of outdoors.visible?updates:hullUpdates)upload();
   };
+  return animateLife;
 })();
 
 const fixtures=buildWorldCollision(fixtureParts),walkways=buildWorldCollision(walkParts);
@@ -19415,7 +19500,6 @@ function updateVisitor(now,dt){
   if(now>=nextSave && !document.hidden){persistVisit();nextSave=now+2000}
 }
 function frame(now){
-  if(theater.open)return;
   const dt=THREE.MathUtils.clamp((now-last)/1000,0,.08);last=now;
   seasons.tick(dt);
   if(movie.active)movie.tick(now);
@@ -19431,7 +19515,7 @@ function frame(now){
   if(welcome)previewIsland();
   if(multiplayer)multiplayer(now,dt);
   if(movie.active&&!movie.playing&&!needsRender){
-    frameId=requestAnimationFrame(frame);return;
+    requestAnimationFrame(frame);return;
   }
   const interior=oakUnderworld.active(),underwater=cam.position.y<lakeY-.05;
   seasonUniforms.uSnow.value=oakUnderworld.active()||inTent?0:Math.max(weights.w,Number(!movie.active&&snowToggle.checked));
@@ -19446,6 +19530,7 @@ function frame(now){
     const makerDt=movie.active&&!movie.playing?0:Math.min(.2,(now-lastAmbient)/1000);
     dreamer.tick(makerDt,elapsed);builder.tick(makerDt,elapsed);
     skyDome.visible=!underwater;
+    if(overland[0].visible===underwater)for(const o of overland)o.visible=!underwater;
     scene.fog=underwater||(inTent&&!movie.active)?localFog:horizonFog;
     lightVillage(movie.active?movie.ms:Date.now(),underwater,now);
     animateShootingStars(now,underwater);
@@ -19649,7 +19734,7 @@ function frame(now){
     if(movie.active)movie.afterRender();else placeAvatarNames();
     needsRender=false;
   }
-  frameId=requestAnimationFrame(frame);
+  requestAnimationFrame(frame);
 }
 for(const [i,m] of g.materials.entries()){
   const texture=m.pbrMetallicRoughness.baseColorTexture;
@@ -19677,18 +19762,39 @@ function addOutdoor(...objects){
   return THREE.Object3D.prototype.add.apply(this,objects);
 }
 scene.traverse(coverOutdoor);
+// The lake hides the village above it.
+const overland=['Mahavira Hall · 大雄宝殿','Village life','Tiny Meadow Tent','Under the southwest roots']
+  .map(name=>scene.getObjectByName(name)).concat(dreamer.body,builder.body);
 onresize=resize;resize();view(restoreVisit());persistVisit();
 // Let the village paint before building the room, then spread uploads over idle turns.
 function idleFrame(){
-  return new Promise(done=>{
-    const resolve=()=>theater.open?theater.addEventListener('close',done,{once:true}):done();
+  return new Promise(resolve=>{
     if(window.requestIdleCallback)window.requestIdleCallback(resolve,{timeout:90});
     else setTimeout(resolve,16);
   });
 }
+// Build the shaders and textures of hidden places while idle, so the first dive or tent visit does not stall.
+const prepared=new Set();
+async function prepare(...roots){
+  const parts=[];let began=-Infinity;
+  for(const root of roots)root.traverse(o=>{if(o.material&&!Array.isArray(o.material))parts.push(o)});
+  for(const o of parts){
+    const key=[o.material.id,o.type,!!o.isInstancedMesh,!!o.instanceColor,o.receiveShadow].join();
+    if(prepared.has(key))continue;
+    prepared.add(key);
+    if(performance.now()-began>4){await idleFrame();began=performance.now()}
+    if(o.material.map)r.initTexture(o.material.map);
+    const {children}=o;o.children=[];
+    try{r.compile(o,cam,scene)}finally{o.children=children}
+  }
+}
+// The lake comes first. A visitor can dive within seconds of arriving.
 const hearthWarmup=new Promise(resolve=>requestAnimationFrame(()=>setTimeout(resolve,0)))
-  .then(idleFrame).then(()=>oakUnderworld.prepareFilm())
+  .then(idleFrame).then(()=>prepare(scene.getObjectByName('Sunken underwater world'),swimRing))
+  .catch(error=>console.warn('Lake preparation unavailable',error))
+  .then(()=>oakUnderworld.prepareFilm())
   .catch(error=>console.warn('Hearth preparation unavailable',error));
+hearthWarmup.then(()=>prepare(scene)).catch(error=>console.warn('Shader preparation unavailable',error));
 hearthWarmup.then(()=>{
   if(movie.active&&movie.time>=108&&movie.time<129)movie.compose();
 });
@@ -19708,7 +19814,7 @@ function onWelcomeInput(e){
   if(!welcome.contains(e.target)&&e.key!=='Tab')dismissWelcome();
 }
 const params=new URLSearchParams(location.search);
-if(['1','short'].includes(params.get('movie')))openFilm();
+if(['1','short'].includes(params.get('movie')))window.villageMovie.start();
 else if(!params.has('movie')&&params.get('render3d')!=='1'){
   welcome=document.createElement('section');welcome.id='welcome';
   welcome.innerHTML=`<article><h2>魔法树屋村 <span>· 巨橡浮空岛<br>Magical Treehouse Village — Floating Isle of the Great Oak</span></h2>
@@ -19717,11 +19823,11 @@ else if(!params.has('movie')&&params.get('render3d')!=='1'){
     <button>✦ 进入探索 · Explore World</button></article>`;
   document.body.append(welcome);
   const [watch,enter]=welcome.querySelectorAll('button');
-  watch.onclick=openFilm;enter.onclick=dismissWelcome;
+  watch.onclick=()=>window.villageMovie.start();enter.onclick=dismissWelcome;
   for(const event of ['pointerdown','wheel','keydown'])window.addEventListener(event,onWelcomeInput,{capture:true,passive:true});
 }
 requestAnimationFrame(now=>{
-  if(!frameId)frame(now);
+  frame(now);
   delete document.documentElement.dataset.loading;
   document.querySelector('.load-status').remove();
 });
