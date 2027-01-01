@@ -101,6 +101,8 @@ def test_world(tmp_path):
           return {hall,table,exit,splash:w.swimming()};
         }""")
         assert all(checks.values()), checks
+        # Dive in open water. The boat dock now stands below the splash point.
+        page.evaluate("testWorld.position.x=8")
         page.keyboard.down("f")
         page.wait_for_function("testWorld.position.y < -49")
         page.keyboard.up("f")
