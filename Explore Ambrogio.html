@@ -11225,13 +11225,19 @@ function makeOakUnderworld(){
     setDoorOpen,prepareFilm,get filmReady(){return filmReady},setFilmIndoor(value){film=!!value}};
 }
 const oakUnderworld=makeOakUnderworld();
-// Teacher Tribute Billboard for Christoffel D T. right beside the village square & market landing.
+// Four old billboards rest on the lakebed for divers to find. Each leans half buried in the sand.
+const sunkenHits=[];
+function sinkBoard(board,x,z,yaw,pitch,roll,buried){
+  board.position.set(x,lakeFloor.floor(x,z,-80,-50,0)-buried,z);
+  board.rotation.set(pitch,yaw,roll,'YXZ');
+  scene.getObjectByName('Sunken underwater world').add(board);
+}
+// Teacher Tribute Billboard for Christoffel D T., deep under the island's north side.
 const teacherReferralUrl='https://preply.com/en/?pref=MzQ1MDYzOTQ=&id=1796308536.579181&ep=w1';
 const teacherTutorUrl='https://preply.com/en/tutor/8730375?adj_t=20yroq7d&adj_campaign=stu_plg_st_all_0_mul_xx_multiplesub_share-your-tutor-4&ts=17939525';
-const teacherBoardPos=new THREE.Vector3(5.8,.08,13.8);
 let nearTeacherBoard=false;
 const teacherBoardGroup=new THREE.Group();teacherBoardGroup.name='Teacher Billboard · Christoffel D T.';
-teacherBoardGroup.position.copy(teacherBoardPos);teacherBoardGroup.rotation.y=-1.35;scene.add(teacherBoardGroup);
+sinkBoard(teacherBoardGroup,18,-10,-.55,-.16,.13,.55);
 for(const sx of [-1,1]){
   const post=new THREE.Mesh(new THREE.BoxGeometry(.20,3.5,.20),boardWoodMat);
   post.position.set(sx*2.05,1.75,0);post.castShadow=post.receiveShadow=true;teacherBoardGroup.add(post);
@@ -11251,7 +11257,7 @@ const tbTex=new THREE.CanvasTexture(tbCanvas);tbTex.colorSpace=THREE.SRGBColorSp
 const tbFace=new THREE.Mesh(new THREE.PlaneGeometry(4.18,2.48),new THREE.MeshStandardMaterial({map:tbTex,roughness:.85,emissive:0xfff3d4,emissiveMap:tbTex,emissiveIntensity:0}));
 tbFace.position.set(0,2.22,.09);teacherBoardGroup.add(tbFace);
 const teacherBoardHit=new THREE.Mesh(new THREE.BoxGeometry(4.6,3.4,.85),flowerHitMat);
-teacherBoardHit.position.set(0,2.1,0);teacherBoardHit.userData.teacherBoard=true;teacherBoardGroup.add(teacherBoardHit);
+teacherBoardHit.position.set(0,2.1,0);teacherBoardHit.userData.teacherBoard=true;teacherBoardGroup.add(teacherBoardHit);sunkenHits.push(teacherBoardHit);
 function paintTeacherBillboard(portraitImg=null){
   const c=tbCtx;
   c.fillStyle='#fbf2db';c.fillRect(0,0,1024,620);
@@ -11324,10 +11330,9 @@ document.body.append(teacherModal);
 teacherModal.querySelector('[data-tclose]').onclick=()=>{teacherModal.style.display='none'};
 function openTeacherModal(){teacherModal.style.display='block';playChime(659.25)}
 teacherButton.onclick=()=>{openTeacherModal();teacherButton.blur()};
-// Big Welcome Billboard ("Who is Maple Bay? Who are you?") at the north edge of the square facing arrivals.
-const welcomeBoardPos=new THREE.Vector3(-11.2,.08,15.2);
+// Big Welcome Billboard ("Who is Maple Bay? Who are you?") in the sand below the village.
 const welcomeBoardGroup=new THREE.Group();welcomeBoardGroup.name='Welcome Billboard · Who is Maple Bay?';
-welcomeBoardGroup.position.copy(welcomeBoardPos);welcomeBoardGroup.rotation.y=.72;scene.add(welcomeBoardGroup);
+sinkBoard(welcomeBoardGroup,3,14,.35,-.2,-.17,.7);
 for(const sx of [-1,1]){
   const post=new THREE.Mesh(new THREE.BoxGeometry(.22,3.85,.22),boardWoodMat);
   post.position.set(sx*2.32,1.92,0);post.castShadow=post.receiveShadow=true;welcomeBoardGroup.add(post);
@@ -11363,7 +11368,7 @@ const wbTex=new THREE.CanvasTexture(wbCanvas);wbTex.colorSpace=THREE.SRGBColorSp
 const wbFace=new THREE.Mesh(new THREE.PlaneGeometry(4.78,2.68),new THREE.MeshStandardMaterial({map:wbTex,roughness:.85,emissive:0xfff3d4,emissiveMap:wbTex,emissiveIntensity:0}));
 wbFace.position.set(0,2.42,.10);welcomeBoardGroup.add(wbFace);
 const welcomeBoardHit=new THREE.Mesh(new THREE.BoxGeometry(5.1,3.6,.85),flowerHitMat);
-welcomeBoardHit.position.set(0,2.3,0);welcomeBoardHit.userData.welcomeBoard=true;welcomeBoardGroup.add(welcomeBoardHit);
+welcomeBoardHit.position.set(0,2.3,0);welcomeBoardHit.userData.welcomeBoard=true;welcomeBoardGroup.add(welcomeBoardHit);sunkenHits.push(welcomeBoardHit);
 
 // Grand Creator Billboard celebrating Kuhn beside the bridge & meadow overlook (6.8m x 3.8m).
 const kuhnBoardPos=new THREE.Vector3(12.2,.08,20.8);
@@ -11410,9 +11415,8 @@ const kuhnBoardHit=new THREE.Mesh(new THREE.BoxGeometry(6.9,4.2,.9),flowerHitMat
 kuhnBoardHit.position.set(0,3.0,0);kuhnBoardHit.userData.kuhnBoard=true;kuhnBoardGroup.add(kuhnBoardHit);
 
 // Dedicated 3D Billboard for The Dreaming Artist's Chronicle (notes, photos & commands to the Constructor).
-const artistBoardPos=new THREE.Vector3(-13.8,.08,8.6);
 const artistBoardGroup=new THREE.Group();artistBoardGroup.name='Artist Chronicle Billboard';
-artistBoardGroup.position.copy(artistBoardPos);artistBoardGroup.rotation.y=1.15;scene.add(artistBoardGroup);
+sinkBoard(artistBoardGroup,-33,11,1.25,-.12,.2,.8);
 for(const sx of [-1,1]){
   const post=new THREE.Mesh(new THREE.BoxGeometry(.22,4.1,.22),darkWoodMat);
   post.position.set(sx*2.42,2.05,0);post.castShadow=post.receiveShadow=true;artistBoardGroup.add(post);
@@ -11429,15 +11433,14 @@ const abTex=new THREE.CanvasTexture(abCanvas);abTex.colorSpace=THREE.SRGBColorSp
 const abFace=new THREE.Mesh(new THREE.PlaneGeometry(4.96,2.92),new THREE.MeshStandardMaterial({map:abTex,roughness:.84,emissive:0xfff3d4,emissiveMap:abTex,emissiveIntensity:0}));
 abFace.position.set(0,2.52,.10);artistBoardGroup.add(abFace);
 const artistBoardHit=new THREE.Mesh(new THREE.BoxGeometry(5.4,3.8,.9),flowerHitMat);
-artistBoardHit.position.set(0,2.45,0);artistBoardHit.userData.artistBoard=true;artistBoardGroup.add(artistBoardHit);
+artistBoardHit.position.set(0,2.45,0);artistBoardHit.userData.artistBoard=true;artistBoardGroup.add(artistBoardHit);sunkenHits.push(artistBoardHit);
 
-// Village Cinema Marquee at the #1 most prominent north-center hero spot facing arrivals in the square.
+// Village Cinema Marquee, still glowing on the lakebed.
 const cinemaBoardGroup=new THREE.Group();
 cinemaBoardGroup.name='Village Cinema Marquee';
-cinemaBoardGroup.position.set(-2.6,ground(-2.6,3.8),3.8);
-cinemaBoardGroup.rotation.y=.06;scene.add(cinemaBoardGroup);
+sinkBoard(cinemaBoardGroup,-15,35,1.9,-.14,-.12,.6);
 const cinemaBoardHit=craftBox(cinemaBoardGroup,flowerHitMat,0,2.42,0,5.12,3.36,.9);
-cinemaBoardHit.userData.cinemaBoard=true;
+cinemaBoardHit.userData.cinemaBoard=true;sunkenHits.push(cinemaBoardHit);
 const cinemaFrame=craftBox(cinemaBoardGroup,darkWoodMat,0,2.38,0,5.06,3.1,.28);
 cinemaFrame.castShadow=true;
 const lightCinema=(()=>{
@@ -12053,7 +12056,12 @@ function billboardHits(e){
   flowerPointer.set(((e.clientX-rect.left)/rect.width)*2-1,-((e.clientY-rect.top)/rect.height)*2+1);
   flowerRay.setFromCamera(flowerPointer,cam);
   if(oakUnderworld.active())return [];
-  const hits=flowerRay.intersectObjects([artistHit,artistBoardHit,boardHit,tentHit,teacherBoardHit,welcomeBoardHit,kuhnBoardHit,cinemaBoardHit],false);
+  const hits=flowerRay.intersectObjects([artistHit,boardHit,tentHit,kuhnBoardHit],false);
+  // Only a diver with a clear line of sight can reach the sunken boards.
+  if(!inTent&&cam.position.y<lakeY-.05){
+    const h=flowerRay.intersectObjects(sunkenHits,false)[0];
+    if(h&&h.distance<40&&worldCollision.cast(flowerRay.ray.origin,flowerRay.ray.direction,h.distance)>=h.distance-.3)hits.unshift(h);
+  }
   if(!inTent&&!movie.active&&!composition&&cam.position.y>=lakeY-.05){
     const door=flowerRay.intersectObject(oakUnderworld.hit,false)[0];
     if(door&&door.distance<(hits[0]?.distance??Infinity)&&flowerRay.ray.direction.z<0&&
@@ -12072,7 +12080,7 @@ function billboardHits(e){
 canvas.addEventListener('pointermove',e=>{
   if(e.pointerType!=='mouse')return;
   const hit=!e.buttons&&!composition&&!movie.active&&billboardHits(e)[0]?.object;
-  canvas.style.cursor=hit&&(hit.userData.oakDoor||hit.userData.skyBell||hit.userData.cushion||hit.userData.keeperHollow||cinemaBoardGroup.visible&&hit===cinemaBoardHit)?'pointer':'';
+  canvas.style.cursor=hit&&(hit.userData.oakDoor||hit.userData.skyBell||hit.userData.cushion||hit.userData.keeperHollow||sunkenHits.includes(hit))?'pointer':'';
 });
 let clickStart=null;
 canvas.addEventListener('pointerdown',e=>{if(e.isPrimary)clickStart={x:e.clientX,y:e.clientY}});
@@ -12101,7 +12109,7 @@ canvas.addEventListener('pointerup',e=>{
       window.open('https://github.com/dongwhfdyer/magical-village-from-kuhn','_blank','noopener,noreferrer');
     }else if(nHit[0].object.userData?.welcomeBoard){
       if(plantedFlowers.has(appearance))renderFlowerCard(appearance);
-      else{courseNotice.textContent='🌸 Click “Plant flower” below to introduce yourself and leave a note!';plantButton.focus()}
+      else courseNotice.textContent='🌸 Back on land, click “Plant flower” to introduce yourself and leave a note!';
     }else if(nHit[0].object.userData?.teacherBoard)openTeacherModal();
     else if(nHit[0].object.userData?.enterTent)enterWizardTent();
     else openNoticeboard();
@@ -12827,8 +12835,7 @@ function makeLivingMeadow(){
     const east=r.name==='Schoolhouse'?.4:0;
     boxes.push([r.x+east,r.z+1,r.w/2+.35+east,r.d/2+1.35]);
   }
-  const fixtures=[[tinyTent,2.25,3.25],[noticeBoardGroup,1.3,.7],[teacherBoardGroup,2.5,.82],
-    [welcomeBoardGroup,2.8,.82],[kuhnBoardGroup,3.75,.95],[artistBoardGroup,2.9,.82],[cinemaBoardGroup,2.8,.94]];
+  const fixtures=[[tinyTent,2.25,3.25],[noticeBoardGroup,1.3,.7],[kuhnBoardGroup,3.75,.95]];
   function clear(x,z,pad){
     if((x/46)**2+(z/33)**2>1&&terraces.floor(x,z,-1,0,0)!==null){
       if(terraces.floor(x+Math.sign(x)*pad,z+Math.sign(z)*pad,-1,0,0)===null)return false;
@@ -14312,7 +14319,7 @@ function hud(){
   oakUnderworld.hudDoor();
   tentButton.hidden=oakUnderworld.visiting()||!walking||piloting||swimming||(!inTent&&!nearTent);
   tentButton.textContent=inTent?'Leave tent':'Enter tent';
-  teacherButton.hidden=!walking||piloting||swimming||inTent||!nearTeacherBoard;
+  teacherButton.hidden=!walking||piloting||!swimming||inTent||!nearTeacherBoard;
   const showTemple=walking&&!piloting&&!swimming&&!inTent&&Boolean(activeTemple);
   incenseButton.hidden=paperButton.hidden=prayButton.hidden=!showTemple;
   incenseButton.textContent=holdingIncense?'Put down Incense':'Hold Incense (拿香)';
@@ -19576,7 +19583,7 @@ function frame(now){
       mat.emissiveIntensity=.055+.38*nightGlow;
       mat.emissive.setHex(i===0?0xfff1cc:0xfff3d4).lerp(lampPaper,nightGlow);
     }
-    const closeTeacher=walking&&!swimming&&!piloting&&!inTent&&position.distanceTo(teacherBoardPos)<6.2;
+    const closeTeacher=walking&&swimming&&!inTent&&position.distanceTo(teacherBoardGroup.position)<6.2;
     if(closeTeacher!==nearTeacherBoard){nearTeacherBoard=closeTeacher;hud()}
     // Detect proximity to Lotus Temple or Golden Island Sanctuary + animate incense smoke & brazier fire.
     let foundTemple=null;
