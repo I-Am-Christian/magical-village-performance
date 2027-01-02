@@ -1,6 +1,6 @@
 import {villageName,nameTag,peoplePanel} from './village-people.js?v=crown1';
 // One public, ephemeral village. Each tab owns its avatar and its balloon trip.
-export function joinVillage(client, { scene, position, heading, riding, visitorId, appearance=visitorId, createVisitor, meetVisitor, player, setAvatarName, shuttle, draw, status, extras=()=>({}), broomState=()=>{}, networkHooks=()=>{}, onFlower=()=>{}, onFlowerNote=()=>{}, onBottle=()=>{}, onNotice=()=>{}, onPatronus=()=>{}, visitorBalloons, visitorBodies }) {
+export function joinVillage(client, { scene, position, heading, riding, visitorId, appearance=visitorId, boatPaint, createVisitor, meetVisitor, player, setAvatarName, shuttle, draw, status, extras=()=>({}), broomState=()=>{}, networkHooks=()=>{}, onFlower=()=>{}, onFlowerNote=()=>{}, onBottle=()=>{}, onNotice=()=>{}, onPatronus=()=>{}, visitorBalloons, visitorBodies }) {
   const id = visitorId || crypto.randomUUID();
   const peers = new Map();
   const clothes = [0x498184, 0xa76442, 0x68794b, 0x815976, 0xb18139];
@@ -229,13 +229,13 @@ export function joinVillage(client, { scene, position, heading, riding, visitorI
     }else if(!at && peer.balloon){visitorBalloons?.delete(peer.balloon.position);scene.remove(peer.balloon);peer.balloon=null}
     if(at)peer.balloon.position.fromArray(at);
     // Passengers sit in the bow or the stern, facing ahead. Someone rowing sits amidships with a pair of oars.
-    const seat=p.boat!==true?'':p.row===true?'oars':p.bow===true?'bow':'stern';
-    if(peer.boat&&peer.boat.name!==seat){
+    const seat=p.boat!==true?'':p.row===true?'oars':p.bow===true?'bow':'stern',paint=boatPaint?.[p.hull]??[0x784328,0x87442c,0xc58646],hull=seat&&seat+paint[0];
+    if(peer.boat&&peer.boat.name!==hull){
       peer.body.remove(peer.boat);peer.boat.traverse(o=>{o.geometry?.dispose();o.material?.dispose()});peer.boat=null;
     }
     if(seat&&!peer.boat){
-      peer.boat=new THREE.Group();peer.boat.name=seat;
-      const wood=new THREE.MeshStandardMaterial({color:0x784328}),trim=new THREE.MeshStandardMaterial({color:0xc58646});
+      peer.boat=new THREE.Group();peer.boat.name=hull;
+      const wood=new THREE.MeshStandardMaterial({color:paint[0]}),trim=new THREE.MeshStandardMaterial({color:paint[2]});
       for(let i=-6;i<=6;i++){
         const u=i/6,width=1.74-1.45*u*u,y=-.075+.41*u**4;
         for(const [mat,x,Y,w,h] of [[wood,0,y-.1,width,.26],[wood,width*.48,y+.14,.14,.5],[wood,-width*.48,y+.14,.14,.5],[trim,width*.48,y+.42,.17,.08],[trim,-width*.48,y+.42,.17,.08]]){
