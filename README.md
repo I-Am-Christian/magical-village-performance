@@ -34,7 +34,7 @@ Download [Explore Ambrogio.html](Explore%20Ambrogio.html) using GitHub’s **Dow
 
 Choose **Lantern Run** to start the parkour course beside the bridge. Jump across seven leaf-marked stones to reach the lantern gate and unlock **Lantern Twirl** in **Character**. The gate is a checkpoint for the eight additional jumps along the gold stones to the temple island. The reward stays in this browser and friends can see the animation.
 
-Open **Character** to choose a coat, headwear and cape, or to **Wave** and **Dance**. Other visitors see your outfit and animations.
+Open **Character** to become one of ten villagers, in a simple or a detailed build. Keep their own clothes or choose a coat, headwear and a cape, or **Wave** and **Dance**. Other visitors see your outfit and animations.
 
 Choose **Spawn balloon** outdoors to pilot your own hot-air balloon. Steer with WASD or arrows, drag to turn, and use **R** to rise or **F** to descend. Touch controls include rise and descent. Land beside a balcony or on walkable ground and choose **Step out**. You can board your parked balloon or summon it elsewhere. It disappears when you leave. **Oak crown** takes you to the single shared flying broom. Choose **Ride broom**, use the same flight controls, then **Dismount broom** near a landing. The broom returns to its perch for the next rider.
 
@@ -60,4 +60,4 @@ The hosted viewer supports a shared, anonymous Supabase Realtime room. Set the p
 
 To persist planted flowers in Supabase across visits (one flower per visitor), run [supabase-flowers.sql](supabase-flowers.sql) once in your Supabase SQL Editor to create the `village_flowers` table and public RLS policies.
 
-The viewer’s travelers use Kay Lousberg’s rigged Rogue character and walk cycle from [KayKit Adventurers](https://github.com/KayKit-Game-Assets/KayKit-Character-Pack-Adventures-1.0), released under CC0. The character and animation are embedded in the offline viewer.
+The villagers and travelers are built in code, in the village’s two classic styles. They are embedded in the offline viewer, with no character files to download.
