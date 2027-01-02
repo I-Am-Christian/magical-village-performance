@@ -733,8 +733,10 @@ function balloonDrift(phase,t,film,out){
 const scenicBalloons=[],shuttle=[],passengerSpots=[],woodMeshes=[],goldMeshes=[],solidMeshes=[];
 // The export packs 72 trunk and 3 × 42 crown vertices per fir.
 const pineCenters=[],keptFirs=new Set();
+// Where homes stand, no fir takes root.
+const homePlots=[];
 function reservePine(x,z){
-  if(Math.hypot(x+23.5,z+15.5)<4||Math.abs(x+3)<3.8||
+  if(homePlots.some(([a,b,r])=>Math.hypot(x-a,z-b)<r)||Math.hypot(x+23.5,z+15.5)<4||Math.abs(x+3)<3.8||
      rooms.some(r=>!r.cabin&&Math.abs(x-r.x)<r.w/2+3.5&&Math.abs(z-r.z)<r.d/2+4)||
      (Math.abs(x+13)<8&&Math.abs(z+4.4)<10)||
      pineCenters.some(([a,b])=>Math.hypot(x-a,z-b)<6))return false;
@@ -13142,7 +13144,7 @@ const LivingVillageLife=(()=>{
         }
       }
     }
-    for(const [x,z,h] of [[-52,-24,14],[-36,-35,19],[29,-22,12],[39,11,10],[-38,19,12],[-26,25,9],[-48,8,11],[35,-26,13],[-28,-39,9],[15,26,7]]){
+    for(const [x,z,h] of [[-52,-24,14],[-36,-35,19],[29,-22,12],[39,11,10],[-38,7,12],[-26,25,9],[-48,8,11],[35,-26,13],[-31.5,-38.5,9],[15,26,7]]){
       post(fixed,bark,x,h*.39,z,.86,h*.86);
       for(let j=0;j<8;j++){
         const a=j*2.4,w=7-.53*j;
@@ -13150,6 +13152,13 @@ const LivingVillageLife=(()=>{
           .rotation.set(.19*sin(a),a,.25*cos(a));
       }
     }
+    const lowerHomes=[[-37,-10.5,-45,3.3],[-48.5,-10,-44,3.75],[-27,-12,-53,3.38],[-10.5,-15,-60,3.2],[19.5,-12.5,-60,2.95],
+      [9,-16,-59,3.05],[28.5,-7,-36,1.7],[36.5,-8,-27,2.65],[-66.5,-6,-19.5,-1.95],[-62.5,-9,-30,-2.15],
+      [-56.5,-8,-38,-2.45],[-50.6,-7,24.5,0],[-11,-6,33,-.18],[5,-8,32,.12]];
+    // Upper homes around the waterfalls, the mill, the towers and the pavilion: position, then the way each porch faces.
+    const upperHomes={east:[[45.6,-1,19.3,1.08],[48.6,-3.5,10.6,1.42]],
+      west:[[-69,-.8,23.6,-.5],[-59.3,.4,25.3,-.15]],south:[[-41.5,-3.3,25.6,-.3],[-33.3,-2,30,-.4],[-25,-3.3,33.4,-.05]]};
+    homePlots.push(...lowerHomes.map(([x,,z])=>[x,z,5.5]),...Object.values(upperHomes).flat().map(([x,,z])=>[x,z,5.5]),[-37,20,4.4],[-42,16,4.4],[-47,12,4.4]);
     // Anchor flowering roots to the same outer edge as the walkable turf.
     const lip=vertices('Cliff and falls',1);
     for(let j=0;j<lip.count;j+=3){
@@ -13158,7 +13167,7 @@ const LivingVillageLife=(()=>{
       const b=terraces.rings(lip.getX(j+2),lip.getZ(j+2))[2];
       const u=.45+.29*sin(j*4);
       const [x,y,z]=a.map((v,i)=>v+(b[i]-v)*u);
-      if((z>0&&x>18&&x<29)||(z>25&&Math.abs(x+3)<3))continue;
+      if((z>0&&x>18&&x<29)||(z>25&&Math.abs(x+3)<3)||homePlots.some(([a,b])=>Math.hypot(x-a,z-b)<4.4))continue;
       const length=(z>20?12:9)+11*sin(j*7)**2;
       if(j%15===0){
         const ledge=part(fixed,bough,0x65544e,x*.96,y-length*.56,z*.96,9,6+3*cos(j),8);
@@ -13221,6 +13230,7 @@ const LivingVillageLife=(()=>{
         for(const h of [-.43,.43])box(leaf,honey,0,h,.059,.51,.08,.049);
       }
     }
+    for(let i=2;i<36;i+=5){const a=2.65+i*.072,r=1.27+.06*sin(7*i);homePlots.push([45*r*cos(a),32*r*sin(a),5.4])}
     for(let i=0;i<36;i++){
       const a=2.65+i*.072,r=1.27+.06*sin(7*i);
       const x=45*r*cos(a),z=32*r*sin(a),y=shelf(x,z);
@@ -13406,12 +13416,11 @@ const LivingVillageLife=(()=>{
       if(k<2)part(fixed,granite,moss,X,-47.9+.4*tall,Z,1.3*a*w,.26*tall,1.3*b*w,orchard).rotation.y=turn+k*1.1;
     }
     // Lower homes follow the stone shoulders, clear of the mill and cascade channels.
-    for(const [x,y,z,yaw,tiers] of [[-40,-7,-44,3.55,2],[-27,-12,-53,3.38,1],[-14,-15,-60,3.28,1],
-      [15,-10,-58,2.91,2],[27,-6,-43,2.56,2],[-66,-6,-18,-1.9,2],[-72,-9,14,-1.36,1],
-      [43,-7,-17,1.93,1],[42,-11,9,1.29,1],[-11,-6,33,-.18,1],[5,-8,32,.12,1]]){
+    // Each has a plot of its own, so no roof, brace or stair runs through a neighbor.
+    for(const [x,y,z,yaw] of lowerHomes){
       const slope=joint(fixed,x,y,z);slope.rotation.y=yaw;
-      for(let i=0;i<tiers;i++){
-        const bay=joint(slope,i*4.4,-6*i,3*i);
+      {
+        const i=0,tiers=1,bay=joint(slope);
         if(z<-40){
           bay.rotation.y=.21*sin(x+i);
           bay.scale.x=.96+.19*cos(x);
@@ -13457,15 +13466,16 @@ const LivingVillageLife=(()=>{
       }
     }
     // A continuous stepped timber walk links the north homes. Local +Z faces seaward.
-    for(const [x,y,z,angle,count] of [[0,0,-54,PI,7],[-69,-1,10,-PI/2,3],[-24,-4,32,.17,3],[45,-3,10,1.36,3]]){
-      const row=joint(fixed,x,y,z);row.rotation.y=angle;
+    for(const [x,y,z,angle,count] of [[0,0,-54,PI,7],[-69,-1,10,-PI/2,2],[-24,-4,32,.17,3],[45,-3,10,1.36,2]]){
+      const row=joint(fixed,x,y,z);row.rotation.y=angle;row.updateWorldMatrix(true,false);
       let last;
       for(let i=0;i<count;i++){
         const u=i-(count-1)/2,h=count===7?[2,12,6,18,9,4,10][i]:2-1.3*Math.abs(u);
         const depth=count===7?[-6,3,-2,5,-1,4,-6][i]:0;
         const east=x===45,west=x===-69;
         const house=joint(row,u*(count===7?8.8:7),h+(east?-3*u:west?3*u:0),depth-(east?1.7:west?2.4:0)*u);
-        if(east||west)house.rotation.y=.13*u;
+        const plot=count===7?null:upperHomes[east?'east':west?'west':'south'][i];
+        if(plot){row.worldToLocal(house.position.set(...plot));house.rotation.y=plot[3]-angle}
         if(z===32){
           for(const side of [-1,1]){
             beam(house,honey,side*2.9,-4,1,side*2.9,0,4,.31);
@@ -13500,7 +13510,7 @@ const LivingVillageLife=(()=>{
           }
         }
         const root=joint(house,-2,-7,1);
-        for(let k=0;k<5;k++){
+        for(let k=0;k<(count===7?3:5);k++){
           const X=1.6*sin(i+k),Z=2.4+.9*cos(k+i);
           beam(root,bark,X,-3*k,Z,1.6*sin(i+k+1),-3*k-3,2.4+.9*cos(k+i+1),1.73-.31*k);
           if(k===2)oval(root,moss,X,-6,Z,6.4,1.63,4.68,orchard);
@@ -13579,17 +13589,17 @@ const LivingVillageLife=(()=>{
           stair.rotation.y=atan2(-dz,dx);
           for(let k=0;k<steps;k++){
             const f=(k+.5)/steps;
-            tread(stair,honey,span*f,(rail.y-last.y)*f,-.68,span/steps+.02,.29,1.53,cedar);
+            tread(stair,honey,span*f,(rail.y-last.y)*f,0,span/steps+.02,.29,1.53,cedar);
           }
-          for(const rise of [-.22,1])beam(stair,bark,0,rise,0,span,rail.y-last.y+rise,0,.16);
+          for(const rise of [-.22,1])beam(stair,bark,0,rise,.8,span,rail.y-last.y+rise,.8,.16);
         }
-        post(house,wood,0,.43,5.34,.21,1.41);
-        beam(house,bark,0,-2,2,0,0,5.34,.28);
+        post(house,wood,0,-.5,5.34,.21,.7);
+        beam(house,bark,0,-2.2,2,0,-.45,5.34,.28);
         last=rail;
       }
     }
     // Trees on opposite banks frame the path without crossing the bridge deck.
-    for(const [x,z,h] of [[-13,29,8],[6,29,9],[-15,36,7]]){
+    for(const [x,z,h] of [[-13,29,8],[6,27.4,9],[-16.8,33.5,7]]){
       beam(fixed,bark,x,-3,z,x,h,z,.83);
       for(let k=0;k<7;k++){
         const X=x+2.5*cos(k*2.4),Z=z+2*sin(k*2.4),Y=h+1.5*sin(4*k);
@@ -15690,6 +15700,28 @@ const LivingVillageLife=(()=>{
     if(!shape.boundingBox)shape.computeBoundingBox();
     return bounds.copy(shape.boundingBox).applyMatrix4(o.matrixWorld).min.y<lakeY-.05;
   };
+  const size4=new THREE.Matrix4();
+  // Leaves, moss and blossom stay outdoors. Any that reach into somebody else's room are left out.
+  {
+    const walls=[],inside=new THREE.Vector3(),size=new THREE.Vector3(),home=o=>{let p=o;while(p.parent&&p.parent!==fixed)p=p.parent;return p};
+    const wall=(matrix,own)=>walls.push({own,matrix,inverse:matrix.clone().invert(),at:new THREE.Vector3().setFromMatrixPosition(matrix),reach:size.setFromMatrixScale(matrix).length()/2});
+    for(const {shape,mat,items} of batches.values())if(shape===cube&&mat.emissive?.getHex()===0x342214)for(const {o} of items)
+      if(Math.min(...o.scale.toArray())>1&&Math.max(...o.scale.toArray())>2&&o.parent!==fixed)wall(o.matrixWorld,home(o));
+    for(const r of rooms)wall(new THREE.Matrix4().compose(new THREE.Vector3(r.x,r.y+1.8,r.z),new THREE.Quaternion(),new THREE.Vector3(r.w,3.3,r.d)));
+    for(const {shape,items} of batches.values()){
+      const leafy=shape.type==='IcosahedronGeometry';if(!leafy&&shape!==egg)continue;
+      for(const {o} of items){
+        let root=o;while(root.parent)root=root.parent;if(root===moving)continue;
+        const reach=Math.max(o.scale.x,o.scale.y,o.scale.z)/2;if(reach<.4)continue;
+        const e=o.matrixWorld.elements,own=home(o);
+        for(const {own:owner,at,reach:far,inverse,matrix} of walls){
+          if(owner===own&&owner||(e[12]-at.x)**2+(e[13]-at.y)**2+(e[14]-at.z)**2>(far+reach)**2)continue;
+          inside.set(e[12],e[13],e[14]).applyMatrix4(inverse);inside.clampScalar(-.44,.44).applyMatrix4(matrix);
+          if(inside.applyMatrix4(size4.copy(o.matrixWorld).invert()).length()<.48){o.matrixWorld.makeScale(0,0,0).setPosition(0,-400,0);break}
+        }
+      }
+    }
+  }
   // Split large still batches into neighborhoods, so the camera can skip whole ones.
   for(const [key,batch] of [...batches]){
     const {shape,mat,items}=batch;
