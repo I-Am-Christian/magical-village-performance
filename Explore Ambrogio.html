@@ -32,14 +32,34 @@
 .actions button{background:#405437;color:#fff8e9;margin:0}
 .explore-panel button{min-width:0;overflow-wrap:anywhere}
 @media (min-width:701px) and (pointer:fine), (min-width:701px) and (min-height:601px){
-  footer{left:2vw;bottom:2vh;max-width:96vw;max-height:30dvh;padding:8px 12px;overscroll-behavior:contain}
-  .explore-toggle{display:inline-block;margin-right:8px;background:#414e33;color:#fff8e9}
+  /* One panel of one size. Places, Character and the actions take turns in its middle row. */
+  footer{--row:30px;--gap:5px;--middle:calc(3*var(--row) + 2*var(--gap));left:2vw;bottom:2vh;width:min(760px,96vw);max-width:none;max-height:none;overflow:visible;padding:10px 12px;
+    display:grid;grid-template-columns:auto auto 1fr auto auto;grid-template-rows:var(--row) var(--middle) 32px;gap:8px 6px;align-items:center}
+  footer :is(button,select,summary){height:var(--row);margin:0;padding:0 9px;font:13px system-ui;line-height:1}
   .explore-panel{display:contents}
-  .explore-toggle[aria-expanded=false]+.explore-panel nav{display:none}
-  .explore-panel nav{margin-top:6px;gap:4px}
-  .explore-panel small{font-size:13px;margin-top:3px}
-  footer:has(.wardrobe[open],.explore-toggle[aria-expanded=true]){max-height:55dvh}
+  .explore-toggle,.wardrobe summary{display:flex;align-items:center;gap:6px;background:#fff7e8;color:#3c492e;border:1px solid #b5a484;border-radius:6px;font-weight:600}
+  .explore-toggle{grid-area:1/1}
+  .explore-toggle::after,.wardrobe summary::after{content:'';border:4px solid transparent;border-bottom:0;border-top-color:currentColor}
+  .explore-toggle[aria-expanded=true],.wardrobe[open] summary{background:#4d593a;color:#fff}
+  .explore-toggle[aria-expanded=true]::after,.wardrobe[open] summary::after{transform:rotate(180deg)}
+  .wardrobe,.wardrobe[open]{grid-area:1/2;display:block;margin:0}.wardrobe summary{list-style:none}.wardrobe summary::-webkit-details-marker{display:none}
+  .explore-panel>select{grid-area:1/4}footer .explore-panel>button{grid-area:1/5;margin:0}
+  .explore-panel nav,.explore-panel .actions{grid-area:2/1/3/-1;align-self:stretch;display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));grid-auto-rows:var(--row);gap:var(--gap);margin:0;overflow:hidden auto;scrollbar-width:thin}
+  :is(nav,.actions) button{padding:0 5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  :is(nav,.actions) button[hidden]{display:none}
+  .actions button.here{background:#a8602a;order:1}
+  .explore-toggle[aria-expanded=false]+.explore-panel nav,.explore-toggle[aria-expanded=true]+.explore-panel .actions,.explore-panel:has(.wardrobe[open]) .actions{display:none}
+  .wardrobe>div{position:absolute;left:12px;right:12px;top:calc(10px + var(--row) + 8px);height:var(--middle);overflow:auto;display:flex;flex-wrap:wrap;align-content:center;align-items:center;gap:10px 14px;font-size:14px}
+  .wardrobe>div:nth-of-type(1){height:calc(var(--middle) - var(--row) - var(--gap))}.wardrobe>div:nth-of-type(2){top:calc(18px + var(--middle) - var(--gap));height:var(--row);gap:6px;overflow:hidden}
+  .wardrobe select,.wardrobe[open] select,.wardrobe button{margin:0 0 0 3px}
+  .explore-panel small{grid-area:3/1/4/-1;align-self:start;max-height:32px;margin:0;font-size:12.5px;line-height:16px;overflow:hidden}
+  .explore-panel small+small{grid-area:3/4/4/-1;text-align:right}.explore-panel small:has(+small){grid-area:3/1/4/4}
+  .course-notice:not(:empty),.oak-action{position:absolute;left:0;bottom:calc(100% + 8px);margin:0}
+  .course-notice:not(:empty){max-width:100%;padding:7px 11px;background:#fff6e5f2;border-radius:9px}
+  footer .oak-action{height:44px;padding:0 14px;font-size:15px}
+  aside:not([hidden]){grid-area:4/1/5/-1}aside button{height:44px}
 }
+@media (min-width:701px) and (pointer:fine) and (max-height:520px){footer{--middle:calc(2*var(--row) + var(--gap))}}
 @media (max-width:700px), (pointer:coarse) and (max-height:600px){
 aside .joy-base{grid-area:1/1/3/2;align-self:center;display:grid;place-items:center;width:88px;height:88px;pointer-events:auto;touch-action:none;border-radius:50%;border:1px solid #fff8dca8;background:#243d384f;backdrop-filter:blur(7px);box-shadow:inset 0 3px 12px #14251e66,0 2px 9px #18221740}
 aside .joy-knob{width:44px;height:44px;padding:0;border-radius:50%;border:1px solid #fff5da;background:radial-gradient(circle at 34% 25%,#fffef4 4%,#f5deb0 38%,#c79c65 72%,#85633d);box-shadow:0 4px 7px #20241770,0 0 0 3px #fff3ce42,0 0 12px #ffe8b599;touch-action:none}
@@ -2590,6 +2610,8 @@ ride.type = 'button'; ride.onclick = board; nav.after(ride);
 const menuButton=document.querySelector('.explore-toggle'), menuPanel=document.querySelector('.explore-panel');
 menuPanel.after(pad);
 function setMenu(open){
+  // Places and Character share one space in the wide panel.
+  if(open&&!phoneLayout.matches)document.querySelector('.wardrobe').open=false;
   menuButton.setAttribute('aria-expanded',String(open));
   if(open){menuPanel.scrollTop=0;const people=document.querySelector('.village-people');if(people)people.open=false}
 }
@@ -4278,6 +4300,11 @@ const hullPoint=new THREE.Vector3(),hullStart=new THREE.Vector3(),hullDir=new TH
 // The old rower tours the lake in the skiff. The dinghy is the visitor's own boat, once it is launched.
 const newBoat=(x,z,heading,afloat)=>({x,z,heading,speed:0,turn:0,shift:0,jam:0,swing:0,afloat,inverse:new THREE.Matrix4()});
 const skiff=newBoat(22,49,0,true),dinghy=newBoat(67,13,Math.PI/2,false);
+// Painted boats wait in the boathouse. Whoever takes one leaves its berth empty, and it comes home when they choose another.
+const boatPaint=[[0x784328,0x87442c,0xc58646],[0x2c6a70,0x38808a,0xf3e2bd],[0x95382c,0xad4936,0xf3dcae],[0xb47a24,0xc98f38,0x6d4023],[0x354a76,0x43608f,0xe5c98f]];
+const moored=[0,-4.8,4.8,-9.25,9.25].map((side,k)=>Object.assign(newBoat(Math.abs(side)>9?59.2:58.9,13-side,Math.PI/2,true),{berth:k}));
+const boats=[skiff,dinghy,...moored];dinghy.berth=-1;
+function useBerth(k){dinghy.berth=k;for(const boat of moored)boat.afloat=boat.berth!==k}
 let craft=skiff,hullSelf=null;
 let boating=false,openOcean=null,seat='middle';
 // The lighthouse rock stands in open water east of the boathouse. Its jetty and door face the village.
@@ -4294,7 +4321,7 @@ function climbTower(){
   position.set(lighthouse.x+out*Math.sin(a),lakeY+lighthouse.top+(up?towerTop:0),lighthouse.z+out*Math.cos(a));
   onCanopy=true;yaw=facing=a+Math.PI;elevation=.3;pitch=-.05;keys.clear();resetJoy();networkChanged();view('Walk');
 }
-function nearSlip(x,z){return x>49&&x<65&&z>5&&z<21}
+function nearSlip(x,z){return x>47&&x<66&&z>3&&z<23}
 const worldCollision={
   floor(x,z,low,high,foot=.12){
     let best=scenery.floor(x,z,low,high,foot);
@@ -4312,7 +4339,7 @@ const worldCollision={
   },
   blocked(from,x,y,z,r=.22,lower=.29,upper=1.36){
     if(openOcean&&y<-48&&openOcean.blocked(from,x,y,z,r,lower,upper))return true;
-    if(rowboat&&Math.abs(y-lakeY)<upper+r+2)for(const boat of [skiff,dinghy]){
+    if(rowboat&&Math.abs(y-lakeY)<upper+r+2)for(const boat of boats){
       if(!boat.afloat||boat===hullSelf||boating&&boat===craft||Math.abs(x-boat.x)>4+r||Math.abs(z-boat.z)>4+r)continue;
       hullStart.copy(from).applyMatrix4(boat.inverse);
       hullPoint.set(x,y,z).applyMatrix4(boat.inverse);
@@ -4333,10 +4360,10 @@ const worldCollision={
   cast(origin,dir,length){
     if(oakUnderworld.visiting())return oakUnderworld.cast(origin,dir,length);
     if(inTent)return interior.cast(origin,dir,length);
-    if(Math.abs(origin.x-57)<length+7&&Math.abs(origin.z-13)<length+7)
+    if(Math.abs(origin.x-56.5)<length+9.5&&Math.abs(origin.z-13)<length+10)
       length=slipSolids.cast(origin,dir,length);
     if(openOcean&&origin.y<-48)length=openOcean.cast(origin,dir,length);
-    if(rowboat&&Math.abs(origin.y-lakeY)<length+2)for(const boat of [skiff,dinghy]){
+    if(rowboat&&Math.abs(origin.y-lakeY)<length+2)for(const boat of boats){
       if(!boat.afloat||boat===hullSelf||boating&&boat===craft)continue;
       hullStart.copy(origin).applyMatrix4(boat.inverse);
       hullDir.copy(dir).transformDirection(boat.inverse);
@@ -4635,6 +4662,15 @@ swimButton.onclick=()=>{
   position.set(16,swimY,46);swimming=true;swimVy=0;onCanopy=false;yaw=facing=.7;elevation=.4;pitch=-.28;
   playSplash(.65);view('Walk');
 };
+const boathouseButton=document.createElement('button');boathouseButton.textContent='Boathouse';nav.append(boathouseButton);
+const atBoathouse=()=>walking&&!swimming&&!piloting&&!inTent&&nearSlip(position.x,position.z)&&position.y<lakeY+3;
+boathouseButton.onclick=()=>{
+  if(piloting||airborne)return;
+  courseProgress(-1);returnPoint=null;const home=atBoathouse();inTent=swimming=false;swimVy=0;
+  if(home){position.set(-3,.34,13);onCanopy=false;yaw=facing=0}
+  else{position.set(52.3,lakeY+.84,13);onCanopy=true;yaw=facing=-Math.PI/2;elevation=.3;pitch=-.06}
+  keys.clear();resetJoy();networkChanged();view('Walk');boathouseButton.blur();
+};
 const boatButton=document.createElement('button');boatButton.textContent='Spawn boat';
 // Distance of each seat from the middle of the boat. The old rower never leaves his oars.
 const seats={front:1.1,middle:.15,back:-1.34},seatNames={front:'Front seat',middle:'Row',back:'Back seat'};
@@ -4642,28 +4678,40 @@ const seatButtons=Object.keys(seats).map(name=>{
   const b=document.createElement('button');b.type='button';b.hidden=true;b.dataset.seat=name;
   b.onclick=()=>{const boat=boating?craft:boatInReach();if(boat)takeSeat(boat,name);b.blur()};return b;
 });
-const freeSeat=(boat,name)=>!(boat===skiff&&name==='middle')&&!(boating&&boat===craft&&seat===name);
-function boatInReach(){
-  if(position.y>lakeY+4)return null;
-  const mine=dinghy.afloat?Math.hypot(position.x-dinghy.x,position.z-dinghy.z):Infinity;
-  const his=Math.hypot(position.x-skiff.x,position.z-skiff.z);
-  return mine<14&&mine<=his?dinghy:his<14?skiff:null;
+const freeSeat=(boat,name)=>boat.berth>=0&&boat!==dinghy?name==='middle':!(boat===skiff&&name==='middle')&&!(boating&&boat===craft&&seat===name);
+const seatLabel=(boat,name)=>moored.includes(boat)?'Take this boat':seatNames[name];
+// Boats near enough to board, nearest first.
+function boatsInReach(){
+  if(!walking||inTent||airborne||piloting&&!boating)return [];
+  if(boating)return [craft];
+  if(position.y>lakeY+4)return [];
+  const gap=boat=>Math.hypot(position.x-boat.x,position.z-boat.z);
+  return boats.filter(boat=>boat.afloat&&gap(boat)<14).sort((a,b)=>gap(a)-gap(b));
 }
+const boatInReach=()=>boatsInReach()[0]??null;
 function boatLabel(){return boating?'Leave boat':'Spawn boat'}
 boatButton.onclick=()=>{
   if(boating){leaveBoat();return}
   if(piloting||airborne)return;
-  // Launch beside a swimmer. From anywhere else, the boat waits at the mouth of the boathouse.
-  const wet=swimming&&!inTent,spot=openBerth(dinghy,wet?position.x:68,wet?position.z:13,wet?yaw+Math.PI:Math.PI/2,wet?16:30);
-  if(!spot)return;
-  Object.assign(dinghy,spot,{afloat:true,shift:0});playSplash(.4);takeSeat(dinghy,'middle');boatButton.blur();
+  // Launch beside a swimmer. From anywhere else, sit down in a boat at the boathouse.
+  const k=dinghy.berth<0?Math.floor(Math.random()*moored.length):dinghy.berth;
+  if(swimming&&!inTent){
+    const spot=openBerth(dinghy,position.x,position.z,yaw+Math.PI,16);if(!spot)return;
+    useBerth(k);Object.assign(dinghy,spot,{afloat:true,shift:0});playSplash(.4);takeSeat(dinghy,'middle');
+  }else{inTent=false;takeSeat(moored[k],'middle')}
+  boatButton.blur();
 };
 function takeSeat(boat,name){
   if(!freeSeat(boat,name)||!boating&&(piloting||airborne||inTent))return;
+  if(moored.includes(boat)){
+    // Row out of the berth in a boat of your own.
+    useBerth(boat.berth);Object.assign(dinghy,{x:boat.x,z:boat.z,heading:boat.heading,inverse:boat.inverse.clone(),afloat:true,shift:0});
+    boat=dinghy;name='middle';playSplash(.3);
+  }
   const moved=boating&&craft===boat;seat=name;
   if(!moved){
     craft=boat;courseProgress(-1);returnPoint=null;
-    swimming=inTent=onCanopy=false;swimVy=0;boating=piloting=true;craft.speed=craft.turn=craft.jam=0;
+    swimming=inTent=onCanopy=false;swimVy=0;boating=piloting=true;craft.speed=craft.turn=craft.jam=skiff.wait=0;
     if(!hullFits(craft,craft.x,craft.z,craft.heading))freeBoat(craft,10);
     yaw=craft.heading+Math.PI;elevation=.3;pitch=-.08;if(walkingCamera.value==='front')walkingCamera.value='rear';
     keys.clear();resetJoy();
@@ -4671,20 +4719,20 @@ function takeSeat(boat,name){
   sitInBoat();networkChanged();if(moved){hud();draw()}else view('Walk');
 }
 // A floating sign over each free seat shows where to click.
-const seatSigns=[skiff,dinghy].flatMap(boat=>Object.keys(seats).filter(name=>boat!==skiff||name!=='middle').map(name=>{
+const seatSigns=boats.flatMap(boat=>Object.keys(seats).filter(name=>boat===dinghy||freeSeat(boat,name)).map(name=>{
   const paper=document.createElement('canvas');paper.width=256;paper.height=112;
   const c=paper.getContext('2d');c.fillStyle='#fff6dd';c.strokeStyle='#8a5426';c.lineWidth=6;
   c.beginPath();c.roundRect(6,6,244,72,26);c.fill();c.stroke();
   c.fillStyle='#8a5426';c.beginPath();c.moveTo(106,80);c.lineTo(150,80);c.lineTo(128,106);c.fill();
-  c.fillStyle='#3d2b1f';c.font='600 38px system-ui,sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText(seatNames[name],128,43);
+  c.fillStyle='#3d2b1f';c.font='600 38px system-ui,sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText(moored.includes(boat)?'Take a boat':seatNames[name],128,43);
   const map=new THREE.CanvasTexture(paper);map.colorSpace=THREE.SRGBColorSpace;
   const sign=new THREE.Sprite(new THREE.SpriteMaterial({map,transparent:true,depthWrite:false,fog:false,toneMapped:false}));
   sign.renderOrder=4;sign.visible=false;sign.name='Seat sign';sign.userData={boat,seat:name};scene.add(sign);return sign;
 }));
 function placeSeatSigns(now){
-  const near=walking&&!movie.active&&!composition&&!inTent&&!airborne&&(!piloting||boating)?boating?craft:boatInReach():null;
+  const near=movie.active||composition||boating?[]:boatsInReach();
   for(const sign of seatSigns){
-    const {boat,seat:name}=sign.userData;sign.visible=boat===near&&!boating&&freeSeat(boat,name);
+    const {boat,seat:name}=sign.userData;sign.visible=near.includes(boat)&&freeSeat(boat,name);
     if(!sign.visible)continue;
     const size=THREE.MathUtils.clamp(.14*cam.position.distanceTo(sign.position),1,2.2);
     sign.scale.set(size,.4375*size,1);
@@ -4694,19 +4742,33 @@ function placeSeatSigns(now){
 // Click a sign, a seat or any part of the hull. The nearest free seat is yours.
 const seatRay=new THREE.Ray(),hullBox=new THREE.Box3(new THREE.Vector3(-1.05,-.3,-2.35),new THREE.Vector3(1.05,1.1,2.35)),seatAt=new THREE.Vector3();
 function seatHit(ray){
-  const boat=walking&&!inTent&&!airborne&&(!piloting||boating)?boating?craft:boatInReach():null;if(!boat)return null;
   const sign=flowerRay.intersectObjects(seatSigns.filter(s=>s.visible),false)[0];
-  let distance=sign?.distance,name=sign?.object.userData.seat;
-  if(!sign){
-    seatRay.copy(ray).applyMatrix4(boat.inverse);
-    if(!seatRay.intersectBox(hullBox,seatAt))return null;
-    distance=seatRay.origin.distanceTo(seatAt);
-    const down=seatRay.direction.y<-.05?(.45-seatRay.origin.y)/seatRay.direction.y:distance,z=seatRay.origin.z+seatRay.direction.z*Math.max(distance,down);
+  let distance=sign?.distance??Infinity,name=sign?.object.userData.seat,boat=sign?.object.userData.boat;
+  if(!sign)for(const near of boatsInReach()){
+    seatRay.copy(ray).applyMatrix4(near.inverse);
+    if(!seatRay.intersectBox(hullBox,seatAt))continue;
+    const d=seatRay.origin.distanceTo(seatAt);if(d>distance)continue;
+    const down=seatRay.direction.y<-.05?(.45-seatRay.origin.y)/seatRay.direction.y:d,z=seatRay.origin.z+seatRay.direction.z*Math.max(d,down);
     const nearest=Object.keys(seats).sort((a,b)=>Math.abs(seats[a]-z)-Math.abs(seats[b]-z));
-    name=boating?nearest[0]:nearest.find(n=>freeSeat(boat,n));if(!freeSeat(boat,name))return null;
+    const choice=boating?nearest[0]:nearest.find(n=>freeSeat(near,n));
+    if(freeSeat(near,choice)){distance=d;name=choice;boat=near}
   }
+  if(!boat)return null;
   hullSelf=boat;const clear=worldCollision.cast(ray.origin,ray.direction,distance)>=distance-.1;hullSelf=null;
   return clear?{distance,object:{userData:{boat,seat:name}}}:null;
+}
+// A swimmer who lands inside a hull sits down at once. Its walls would hold them otherwise.
+let boardAfter=0;
+const aboard=new THREE.Vector3();
+function fallAboard(now){
+  if(!walking||!swimming||boating||inTent||now<boardAfter||position.y<lakeY-1.15)return;
+  for(const boat of boats){
+    if(!boat.afloat||Math.abs(position.x-boat.x)>2.6||Math.abs(position.z-boat.z)>2.6)continue;
+    aboard.copy(position).applyMatrix4(boat.inverse);const u=aboard.z/2.16;
+    if(Math.abs(u)>1||Math.abs(aboard.x)>.87-.72*u*u)continue;
+    const near=Object.keys(seats).sort((a,b)=>Math.abs(seats[a]-aboard.z)-Math.abs(seats[b]-aboard.z));
+    takeSeat(boat,near.find(name=>freeSeat(boat,name)));return;
+  }
 }
 // Passengers look ahead. Whoever rows sits amidships and faces the stern.
 function sitInBoat(){
@@ -4717,18 +4779,22 @@ function sitInBoat(){
 // Step onto the boathouse deck or the lighthouse jetty when one is in reach, otherwise slip over the side.
 function leaveBoat(){
   const at={x:craft.x,y:lakeY,z:craft.z},{sin,cos}=Math;let spot=null;
-  const dock=Math.hypot(at.x-57,at.z-13)<15,deck=dock?slipDeck:walkways,solid=dock?slipSolids:fixtures;
+  const dock=Math.hypot(at.x-57,at.z-13)<17,deck=dock?slipDeck:walkways,solid=dock?slipSolids:fixtures;
   if(dock||nearLighthouse(at.x,at.z,32))for(let i=0;i<64&&!spot;i++){
     const a=i*Math.PI/8,radius=1.7+.8*Math.floor(i/16),x=at.x+radius*sin(a),z=at.z+radius*cos(a);
     const y=deck.floor(x,z,lakeY+.3,lakeY+1.3,.22);
-    if(y!==null&&!solid.blocked({x,y:y+3,z},x,y,z))spot={x,y,z,deck:true};
+    // Only step out where there is room to walk on.
+    const open=y===null?0:[0,1,2,3,4,5,6,7].filter(k=>[.3,.6,.9].every(r=>{const X=x+r*sin(k*Math.PI/4),Z=z+r*cos(k*Math.PI/4);return deck.floor(X,Z,y-.5,y+.5,.22)!==null&&!worldCollision.blocked({x,y,z},X,y,Z)})).length;
+    if(open>1&&!solid.blocked({x,y:y+3,z},x,y,z))spot={x,y,z,deck:true};
   }
-  for(const a of [Math.PI/2,-Math.PI/2,Math.PI,0]){
-    if(spot)break;
-    const reach=a===Math.PI||!a?3.1:1.65,x=at.x+reach*sin(craft.heading+a),z=at.z+reach*cos(craft.heading+a);
-    if(!worldCollision.blocked({x:at.x,y:swimY,z:at.z},x,swimY,z))spot={x,y:swimY,z};
+  for(let i=0;i<48&&!spot;i++){
+    const a=[1,-1,2,0][i%4]*Math.PI/2+(i%8>3?Math.PI/4:0),reach=(Math.cos(a)**2>.9?3.1:1.65)+.7*Math.floor(i/8),x=at.x+reach*sin(craft.heading+a),z=at.z+reach*cos(craft.heading+a);
+    // Look from straight above, so a wall can never hide between the boat and the swimmer.
+    if(!worldCollision.blocked({x,y:swimY+90,z},x,swimY,z))spot={x,y:swimY,z};
   }
-  if(!spot)return;
+  // Hemmed in on every side: nobody stays aboard against their will.
+  if(!spot){const open=openBerth(craft,at.x,at.z,craft.heading,40)??at;spot={x:open.x,y:swimY,z:open.z}}
+  boardAfter=performance.now()+1500;
   boating=piloting=false;craft.speed=craft.turn=0;skiff.wait=4;
   position.set(spot.x,spot.y,spot.z);onCanopy=Boolean(spot.deck);swimming=!spot.deck;swimVy=0;
   if(swimming)playSplash(.5);
@@ -4760,6 +4826,12 @@ function freeBoat(boat,reach){
   if(spot)Object.assign(boat,spot);boat.speed=boat.jam=0;
 }
 function rowBoat(dt){
+  // The old rower knows the way. His passengers only look around.
+  if(craft===skiff){
+    const was=skiff.heading;LivingVillageLife.tour(dt);
+    const turned=skiff.heading-was;yaw+=Math.atan2(Math.sin(turned),Math.cos(turned));
+    sitInBoat();draw();return;
+  }
   const held=(a,b)=>Number(keys.has(a)||keys.has(b)),clamp=THREE.MathUtils.clamp,boat=craft;
   const ahead=walking?clamp(joyY+held('w','arrowup')-held('s','arrowdown'),-1,1):0;
   const steer=walking?clamp(joyX+held('d','arrowright')-held('a','arrowleft'),-1,1):0;
@@ -4812,7 +4884,10 @@ const actions=document.createElement('div');actions.className='actions';
 ride.after(actions);
 const towerButton=document.createElement('button');towerButton.type='button';towerButton.hidden=true;
 towerButton.onclick=()=>{climbTower();towerButton.blur()};
-actions.append(boatButton,...seatButtons,towerButton,tentButton,noticeButton,teacherButton,incenseButton,paperButton,prayButton,pickupBottleButton,ride,broomButton,plantButton,goldenButton,bottleButton,lumosButton,patronusButton);
+// Everyday actions keep their places. Those that belong to a spot follow after them.
+const localActions=[...seatButtons,towerButton,tentButton,noticeButton,teacherButton,incenseButton,paperButton,prayButton,pickupBottleButton,broomButton];
+for(const b of localActions)b.classList.add('here');
+actions.append(boatButton,ride,plantButton,goldenButton,bottleButton,lumosButton,patronusButton,...localActions);
 const flowerKey='magical-treehouse.my-flower',goldenFlowerKey='magical-treehouse.my-golden-flower';
 const flowerPalette=[
   {label:'Lotus',petal:0xf48fb1,center:0xffd54f},
@@ -8023,6 +8098,7 @@ function spawnBalloon(){
 const wardrobe=document.createElement('details');wardrobe.className='wardrobe';
 wardrobe.innerHTML='<summary>Character</summary><div><label>Villager <select aria-label="Villager"><optgroup label="Simple"><option value="0">Farmer</option><option value="1">Tea maker</option><option value="2">Lantern keeper</option><option value="3">Little runner</option><option value="4">Gardener</option></optgroup><optgroup label="Detailed"><option value="5">Traveler</option><option value="6">Messenger</option><option value="7">Baker</option><option value="8">Braided child</option><option value="9">Singer</option></optgroup></select></label> <label>Coat <select aria-label="Coat color"><option value="5">Their own</option><option value="0">Fern</option><option value="1">Rosewood</option><option value="2">Lake blue</option><option value="3">Plum</option><option value="4">Amber</option></select></label> <label>Headwear <select aria-label="Headwear"><option value="none">Their own</option><option value="hat">Straw hat</option><option value="crown">Leaf circlet</option></select></label> <label><input type="checkbox"> Cape</label></div><div><button type="button">Wave</button> <button type="button">Dance</button></div>';
 nav.after(wardrobe);
+wardrobe.addEventListener('toggle',()=>{if(wardrobe.open&&!phoneLayout.matches)setMenu(false)});
 const [lookInput,coatInput,hatInput]=wardrobe.querySelectorAll('select'),capeInput=wardrobe.querySelector('input');
 const savedStyle=savedVisit.style||{};
 // Outfits saved before the villagers returned start over in their villager's own clothes.
@@ -10288,19 +10364,31 @@ function makeOpenOcean(){
     fragmentShader:`varying float glow;void main(){float d=length(gl_PointCoord-.5);gl_FragColor=vec4(.62,.95,.9,.42*glow*smoothstep(.5,.1,d));}`})));
   root.add(plankton);
 
-  // A few dolphins leap beside a boat under way.
-  const leap=still(new THREE.InstancedMesh(dolphinShape,living({roll:.1,rate:6}),3));
-  for(let i=0;i<3;i++)leap.setColorAt(i,tint.set(0xffffff).multiplyScalar(.92+.04*i));
+  // Now and then dolphins find a boat and leap beside it for a while, then swim off.
+  const pod=5,leap=still(new THREE.InstancedMesh(dolphinShape,living({roll:.1,rate:6}),pod));
+  for(let i=0;i<pod;i++)leap.setColorAt(i,tint.set(0xffffff).multiplyScalar(.9+.03*i));
   leap.name='Leaping dolphins';leap.visible=false;scene.add(leap);
-  let escort=0;
+  const chance=(a,b)=>a+(b-a)*Math.random();
+  let escort=0,visit=0,rest=chance(12,40),friends=[];
   function leaping(t,dt){
-    escort=THREE.MathUtils.damp(escort,Number(boating&&craft.speed>5),.8,dt);
-    leap.visible=escort>.05&&cam.position.y>lakeY&&!movie.active;
+    if(boating&&!movie.active){
+      if(visit>0){visit-=dt;if(visit<=0)rest=chance(45,140)}
+      else if(Math.abs(craft.speed)>1&&(rest-=dt)<=0){
+        visit=chance(20,40);
+        friends=Array.from({length:Math.floor(chance(2,pod+.99))},(_,i)=>({side:(Math.random()<.5?-1:1)*chance(3.6,7.5),along:chance(-3,7),pace:chance(.34,.48),phase:Math.random(),high:chance(1.4,2.3),size:chance(.8,1.08)}));
+      }
+    }else visit=0;
+    escort=THREE.MathUtils.damp(escort,Number(visit>0),.9,dt);
+    leap.visible=escort>.04&&cam.position.y>lakeY&&!movie.active;
     if(!leap.visible)return;
     const s=sin(craft.heading),c=cos(craft.heading);
-    for(let i=0;i<3;i++){
-      const u=(t*.42+i*.31)%1,side=(i%2?-1:1)*(4.3+i*.8),along=3+2.2*i+4*u-10*(1-escort),arc=sin(2*PI*u);
-      pose(leap,i,craft.x+s*along+c*side,lakeY-.75+1.85*arc,craft.z+c*along-s*side,craft.heading,-.68*cos(2*PI*u),1);
+    for(let i=0;i<pod;i++){
+      const f=friends[i];if(!f){pose(leap,i,0,-300,0,0,0,0);continue}
+      const u=(t*f.pace+f.phase)%1,along=f.along+4*u-14*(1-escort),arc=sin(2*PI*u);
+      const x=craft.x+s*along+c*f.side,z=craft.z+c*along-s*f.side;
+      // They dive under rocks and piers.
+      const clear=!worldCollision.blocked({x,y:lakeY+90,z},x,lakeY-.4,z,.7);
+      pose(leap,i,x,clear?lakeY-.75-1.5*(1-escort)+f.high*arc:lakeY-6,z,craft.heading,-.68*cos(2*PI*u),f.size);
     }
     leap.instanceMatrix.needsUpdate=true;
   }
@@ -10359,9 +10447,11 @@ function hud(){
   visitTemple.hidden=topButton.hidden=courseButton.hidden=swimButton.hidden=piloting;
   boatButton.hidden=!walking||piloting&&!boating;boatButton.disabled=airborne;
   boatButton.textContent=boatLabel();
-  const berth=!walking||inTent||airborne||piloting&&!boating?null:boating?craft:boatInReach();
-  for(const b of seatButtons){b.hidden=!berth||!freeSeat(berth,b.dataset.seat);b.textContent=seatNames[b.dataset.seat]}
-  actions.dataset.berth=berth===skiff?'skiff':berth?'dinghy':'';
+  const berth=boatInReach();
+  for(const b of seatButtons){b.hidden=!berth||!freeSeat(berth,b.dataset.seat);b.textContent=berth?seatLabel(berth,b.dataset.seat):''}
+  actions.dataset.berth=boats.indexOf(berth);
+  boathouseButton.hidden=piloting;boathouseButton.disabled=airborne;boathouseButton.textContent=atBoathouse()?'Return to village':'Boathouse';
+  actions.dataset.slip=atBoathouse();
   const level=towerLevel();towerButton.hidden=!level;towerButton.textContent=level==='top'?'Back to the door':'Climb to the top';
   actions.dataset.tower=level;
   visitTemple.disabled=topButton.disabled=swimButton.disabled=airborne;
@@ -10408,10 +10498,12 @@ function hud(){
   pad.hidden=!walking;
   for(const control of pad.querySelectorAll('[data-flight]'))control.hidden=boating||!(piloting||swimming);
   hint.textContent=oakUnderworld.visiting()?'Walk to the round cedar door to return to the meadow':phoneLayout.matches ? (!walking?'Drag to orbit · Pinch to zoom':
+    boating&&craft===skiff?'The old rower takes you around the island · Drag to look around':
     boating?'Tilt the stick to row and steer · Push it all the way to row faster · Drag to look around':
     piloting?'Tilt the stick to steer · Rise or Down changes altitude · '+Math.round(position.y)+' m':
     swimming?'Tilt the stick to swim · Down to dive underwater · Rise to surface · Explore below for a secret!':
     'Tilt the stick to walk or run · Drag to look · Hold Jump to go farther') : !walking?'Drag to orbit · Scroll or pinch to zoom':
+    boating&&craft===skiff?'Sit back. The old rower takes you around the island · Drag to look around':
     boating?'W/S to row · A/D to steer · Shift to row faster · Drag to look around · The sea goes on for 3 km':
     piloting?(followCamera?'W/S to fly · A/D to turn · ↑/↓ to look':'WASD to steer')+' · R to rise · F to descend · '+Math.round(position.y)+' m relative to square':
     swimming?'WASD to swim · Shift to swim faster · F or hold C to dive · Tap C to chime · R/Space to rise · Explore below for a secret passage!':
@@ -10669,14 +10761,14 @@ function placeAvatarNames(){
 let multiplayer;
 if(location.protocol==='http:' || location.protocol==='https:'){
   const status=document.createElement('small');hint.after(status);
-  import('./multiplayer.js?v=magic5').then(module=>module.startMultiplayer({
-    scene,position,visitorId,appearance,createVisitor,meetVisitor,player,setAvatarName,heading:()=>facing,riding:()=>piloting&&!boating,shuttle,draw,status,broomState,visitorBalloons,visitorBodies,
+  import('./multiplayer.js?v=magic6').then(module=>module.startMultiplayer({
+    scene,position,visitorId,appearance,boatPaint,createVisitor,meetVisitor,player,setAvatarName,heading:()=>facing,riding:()=>piloting&&!boating,shuttle,draw,status,broomState,visitorBalloons,visitorBodies,
     onFlower:(record,live)=>upsertFlowerMesh(record,live),
     onFlowerNote:(id,note,author)=>updateFlowerNoteLocal(id,note,author),
     onBottle:(record,live)=>addBottleMesh(record,live),
     onNotice:(record,live)=>addNoticeLocal(record,live),
     onPatronus:(peerBody,kind)=>spawnPatronus(peerBody,kind,9500),
-    extras:()=>({jump:airborne?+verticalSpeed.toFixed(1):null,lumos:lumosOn,style:style(),claim:broomClaim,boat:boating||undefined,row:boating&&seat==='middle'||undefined,bow:boating&&seat==='front'||undefined,balloon:personalBalloon?basket.toArray().map(n=>+n.toFixed(2)):null}),
+    extras:()=>({jump:airborne?+verticalSpeed.toFixed(1):null,lumos:lumosOn,style:style(),claim:broomClaim,boat:boating||undefined,row:boating&&seat==='middle'||undefined,bow:boating&&seat==='front'||undefined,hull:boating&&craft===dinghy?dinghy.berth:undefined,balloon:personalBalloon?basket.toArray().map(n=>+n.toFixed(2)):null}),
     networkHooks:(track,emote,online,plant,plantNote,nameFn,bottleFn,noticeFn,patronusFn)=>{
       networkChanged=track;sendEmote=emote;networkReady=online;
       if(plant)saveFlower=plant;
@@ -11858,10 +11950,12 @@ const LivingVillageLife=(()=>{
   const ripple=new THREE.RingGeometry(.476,.5,40);
   const foam=new THREE.MeshBasicMaterial({map:softPuffTex,transparent:true,opacity:.47,depthWrite:false});
   const contact=foam.clone();contact.opacity=.53;
+  const oarDrops=new THREE.MeshBasicMaterial({transparent:true,opacity:.85,depthWrite:false});
   let boatSlip,boat,rower,punt,mate,stacks;
   const boatParts=[];
+  const hulls=new Set();
   const isHull=(parent,shape)=>boat&&(shape===cube||shape===drum)&&parent!==rower&&
-    [parent,parent.parent].some(o=>o===boat||o===punt);
+    [parent,parent.parent].some(o=>o===boat||o===punt||hulls.has(o));
   const brassTint=0xe5af52;
   const wood=0x784328,bark=0x492c26,honey=0xc58646,linen=0xffe9bf,red=0xbc4532,jade=0x39847a;
   function joint(parent,x=0,y=0,z=0){
@@ -12376,7 +12470,7 @@ const LivingVillageLife=(()=>{
   const firstStroke=actions.length,firstRipple=lakeDetails.length;
   boat=joint(moving);rower=person(boat,'row');rowed(actions,firstStroke);
   rower.position.set(0,-.12,.15);rower.rotation.y=PI;
-  function clinker(boat){
+  function clinker(boat,[wood,strake,honey]=boatPaint[0]){
   box(boat,honey,0,.399,.15,1.65,.12,.47);
   box(boat,honey,0,.399,-1.34,1.36,.1,.44);
   box(boat,honey,0,.399,1.1,1.42,.1,.44);
@@ -12386,7 +12480,7 @@ const LivingVillageLife=(()=>{
     for(const s of [-1,1]){
       const plank=joint(boat,s*width*.48,y,i*.36);
       plank.rotation.set(-.72*u**3,-s*.59*u,-s*.25,'YXZ');
-      box(plank,i%2?wood:0x87442c,0,.136,0,.142,.53,.53);
+      box(plank,i%2?wood:strake,0,.136,0,.142,.53,.53);
       box(plank,honey,0,.418,0,.17,.077,.53);
     }
   }
@@ -12416,6 +12510,16 @@ const LivingVillageLife=(()=>{
       if(movie.active&&t>=76.25&&t<90)wave.position.z-=.02*age-.16*(cos(2.2*t)-cos(2.2*(t-age)));
       wave.position.y=.033+.012*sin(PI*u);
       wave.scale.set(radius*(1+.15*sin(6*u+s)),radius*(.79+.12*cos(5*u+k)),contact*1.21*(1-u)**.81*THREE.MathUtils.smoothstep(u,0,.055));
+    });
+  }
+  // Drops fly from each blade as it leaves the water.
+  for(const s of [-1,1])for(let j=0;j<9;j++){
+    const drop=part(boat,egg,0xeafcff,0,0,0,1,1,1,oarDrops);
+    lakeDetails.push(t=>{
+      const u=((2.2*t/tau)%1+1-.46-.012*j)%1*2.3,out=.5*sin(j*7.3),up=1.5+.7*cos(j*5.1);
+      const size=u<1?.085*(1-.6*u)*(1+.5*sin(j*3)):0;
+      drop.position.set(s*(2.3+out*u+.3*sin(j*2)),Math.max(-.05,.04+up*u-2*u*u),-.55+.9*sin(j*4)*u+.5*cos(j*3));
+      drop.scale.set(size,size*1.5,size);
     });
   }
   // Paired bow waves peel back from the stem, then dissolve beside the planks.
@@ -12459,7 +12563,8 @@ const LivingVillageLife=(()=>{
   rowboat=buildWorldCollision(boatParts);
   const nextBoat=new THREE.Object3D(),candidateInverse=new THREE.Matrix4();
   // The same boat again, for visitors. Its oars wait for whoever sits down.
-  punt=joint(moving);punt.scale.setScalar(0);clinker(punt);
+  punt=joint(moving);punt.scale.setScalar(0);
+  const coatsOfPaint=boatPaint.map(paint=>{const hull=joint(punt);hulls.add(hull);clinker(hull,paint);return hull});
   const strokes=actions.length,puntWake=joint(punt),ripples=lakeDetails.length;
   makeWake(puntWake);
   // Choose a passenger seat in your own boat, and a villager hops in to row.
@@ -12478,8 +12583,59 @@ const LivingVillageLife=(()=>{
     }
   }
   const spare=joint(punt);oars(spare);
+  const waiting=moored.map((state,k)=>{const model=joint(moving);hulls.add(model);clinker(model,boatPaint[k]);oars(model,true);return model});
   for(const [list,from] of [[actions,strokes],[lakeDetails,ripples]])for(let i=from;i<list.length;i++){
     const step=list[i];list[i]=t=>{if(dinghy.afloat)step(t+dinghy.shift)};
+  }
+  // Streaks stay on the water where a boat has passed, spread apart and fade.
+  const streakPaper=document.createElement('canvas');streakPaper.width=64;streakPaper.height=256;
+  {
+    const c=streakPaper.getContext('2d');
+    for(let i=0;i<230;i++){
+      const x=32+30*sin(i*12.9)*Math.abs(cos(i*3.7)),y=256*((i*.618)%1),long=18+70*((i*.377)%1),w=1+2.2*((i*.713)%1);
+      c.fillStyle='rgba(255,255,255,'+(.25+.6*((i*.291)%1))+')';
+      for(const wrap of [0,-256]){c.beginPath();c.ellipse(x,y+wrap+long/2,w,long/2,0,0,tau);c.fill()}
+    }
+  }
+  const streakMap=new THREE.CanvasTexture(streakPaper);streakMap.wrapT=THREE.RepeatWrapping;
+  const streakCount=80,lanes=[[-1,.34],[1,.34],[0,.62]];
+  const streaks=[skiff,dinghy].map(state=>{
+    const n=streakCount*lanes.length*2,geometry=new THREE.BufferGeometry(),index=[];
+    const points=new Float32Array(n*3),colors=new Float32Array(n*4).fill(1),uvs=new Float32Array(n*2);
+    lanes.forEach((_,lane)=>{for(let i=0;i<streakCount-1;i++){const a=(lane*streakCount+i)*2;index.push(a,a+1,a+2,a+1,a+3,a+2)}});
+    for(const [name,list,size] of [['position',points,3],['color',colors,4],['uv',uvs,2]])geometry.setAttribute(name,new THREE.BufferAttribute(list,size).setUsage(THREE.DynamicDrawUsage));
+    geometry.setIndex(index);
+    const mesh=new THREE.Mesh(geometry,new THREE.MeshBasicMaterial({map:streakMap,vertexColors:true,transparent:true,depthWrite:false,side:THREE.DoubleSide}));
+    mesh.name='Boat streaks';mesh.frustumCulled=false;mesh.visible=false;mesh.renderOrder=2;mesh.raycast=()=>{};scene.add(mesh);
+    return {state,mesh,path:[],run:0};
+  });
+  function layStreaks(dt){
+    for(const streak of streaks){
+      const {state,mesh,path}=streak,{x,z,heading}=state,speed=Math.abs(state.speed);
+      const at={x:x-1.7*sin(heading),z:z-1.7*cos(heading),heading,age:0,force:Math.min(1,speed/3.2),run:streak.run};
+      for(const mark of path)mark.age+=dt;
+      const last=path[0],moved=last?Math.hypot(at.x-last.x,at.z-last.z):Infinity;
+      if(moved>12)path.length=0;
+      if(moved>.42&&state.afloat){streak.run+=Math.min(moved,12);at.run=streak.run;path.unshift(at)}
+      while(path.length>streakCount-1||path.length&&path.at(-1).age>9)path.pop();
+      mesh.visible=path.length>2&&state.afloat&&cam.position.y>lakeY;
+      if(!mesh.visible)continue;
+      const {position:points,color:colors,uv:uvs}=mesh.geometry.attributes,night=1-.45*atmos.night.value;
+      at.run=streak.run+(path[0]===at?0:moved<1?moved:0);
+      lanes.forEach(([side,width],lane)=>{
+        for(let i=0;i<streakCount;i++){
+          const mark=i?path[Math.min(i-1,path.length-1)]:at,c=cos(mark.heading),s=sin(mark.heading);
+          const spread=side*(.5+.62*Math.sqrt(mark.age)),wide=width*(.6+.34*mark.age)*(side?.62:.8);
+          const fade=i>path.length?0:mark.force*Math.min(1,i/3)*(1-mark.age/9)*(side?1:.75);
+          for(let e=0;e<2;e++){
+            const k=(lane*streakCount+i)*2+e,off=spread+(e?wide:-wide);
+            points.setXYZ(k,mark.x+c*off,lakeY+.045,mark.z-s*off);
+            colors.setXYZW(k,.92*night,.99*night,night,fade);uvs.setXY(k,e,mark.run*.16);
+          }
+        }
+      });
+      points.needsUpdate=colors.needsUpdate=uvs.needsUpdate=true;
+    }
   }
   let lastBoatTick,leg=-1;
   function settle(model,state,now,bob){
@@ -12490,7 +12646,17 @@ const LivingVillageLife=(()=>{
   // The tour loops through open water, outside the waterfall, the maples and the ducks.
   const tour=new THREE.CatmullRomCurve3([[13,48],[14,61],[20,73],[32,77],[44,73],[47,61],[45,48],[42,36],[38,26],[27,21],[16,23],[12,35]]
     .map(([x,z])=>new THREE.Vector3(x,0,z)),true).getSpacedPoints(240).slice(0,-1);
-  function tourLake(dt){
+  // With a passenger he leaves the pond, rounds the lighthouse and comes home beneath the island.
+  const pond=tour,grandTour=new THREE.CatmullRomCurve3([[45,48],[48,37],[57,30],[70,28],[80,18],[92,2],[106,-18],[121,-38],[127,-60],[117,-80],[96,-91],[66,-98],[36,-94],
+    [12,-84],[-2,-66],[-4,-44],[4,-22],[-4,-4],[-20,12],[-38,28],[-52,46],[-56,66],[-46,82],[-38,94],[-18,97],[0,90],[18,86],[30,79],[38,76]]
+    .map(([x,z])=>new THREE.Vector3(x,0,z))).getSpacedPoints(900);
+  let grand=false;
+  const nearestLeg=(route,x,z)=>{let best=0,d=Infinity;route.forEach((p,k)=>{const e=(p.x-x)**2+(p.z-z)**2;if(e<d){d=e;best=k}});return best};
+  const leavePond=nearestLeg(pond,45,48);
+  function tourLake(dt,ridden=false){
+    if(grand&&leg>=grandTour.length-6){grand=false;leg=nearestLeg(pond,skiff.x,skiff.z)}
+    else if(ridden&&!grand&&leg>=0&&Math.abs(leg-leavePond)<5){grand=true;leg=0}
+    const tour=grand?grandTour:pond;
     const count=tour.length,gap=k=>Math.hypot(tour[k%count].x-skiff.x,tour[k%count].z-skiff.z);
     const join=k=>{
       const a=tour[k%count],b=tour[(k+4)%count];leg=k%count;
@@ -12502,13 +12668,13 @@ const LivingVillageLife=(()=>{
     skiff.patience=THREE.MathUtils.clamp((skiff.patience??25)+(caller?-dt:dt),0,25);
     if(caller&&skiff.patience>0){skiff.speed=THREE.MathUtils.damp(skiff.speed,0,3,dt);skiff.turn=0;if(skiff.speed<.05){skiff.speed=0;return}}
     if(skiff.wait>0){skiff.wait-=dt;skiff.speed=0;return}
-    if(gap(leg)>25){for(let k=leg=0;k<count;k++)if(gap(k)<gap(leg))leg=k}
+    if(!grand&&gap(leg)>25){for(let k=leg=0;k<count;k++)if(gap(k)<gap(leg))leg=k}
     // Left far behind, he is home again before anyone looks.
-    if(gap(leg)>60&&Math.hypot(position.x-skiff.x,position.z-skiff.z)>70)join(leg);
-    for(let n=0;n<count&&gap(leg)<4;n++)leg=(leg+1)%count;
+    if(!ridden&&(grand||gap(leg)>60)&&Math.hypot(position.x-skiff.x,position.z-skiff.z)>70){grand=false;leg=-1;return}
+    for(let n=0;n<count&&gap(leg)<4&&!(grand&&leg>=count-1);n++)leg=(leg+1)%count;
     const turn=atan2(tour[leg].x-skiff.x,tour[leg].z-skiff.z)-skiff.heading;
     skiff.turn=THREE.MathUtils.clamp(1.4*atan2(sin(turn),cos(turn)),-.7,.7);
-    if(!caller||!skiff.patience)skiff.speed=THREE.MathUtils.damp(skiff.speed,gap(leg)>12?3.2:1.5,1.5,dt);
+    if(!caller||!skiff.patience)skiff.speed=THREE.MathUtils.damp(skiff.speed,ridden?4.2*(1-.45*Math.abs(skiff.turn)):gap(leg)>12||grand?3.2:1.5,1.5,dt);
     const heading=skiff.heading+skiff.turn*dt,x=skiff.x+skiff.speed*dt*sin(heading),z=skiff.z+skiff.speed*dt*cos(heading);
     // Hold still for a swimmer in the way.
     if(walking&&!piloting&&position.distanceToSquared(boat.position)<16){
@@ -12533,7 +12699,10 @@ const LivingVillageLife=(()=>{
     punt.scale.setScalar(Number(dinghy.afloat&&!movie.active));
     const rowed=boating&&craft===dinghy&&seat!=='middle';
     mate.scale.setScalar(rowed?1:0);spare.scale.setScalar(rowed?0:1);
+    coatsOfPaint.forEach((hull,k)=>hull.scale.setScalar(Number(k===Math.max(0,dinghy.berth))));
+    moored.forEach((state,k)=>{settle(waiting[k],state,now,k*1.7+3);waiting[k].scale.setScalar(Number(state.afloat))});
     if(movie.active){
+      for(const streak of streaks)streak.mesh.visible=false;
       skiffPosition(now,nextBoat.position,true);
       const a=2.3+.084*now;
       boat.position.copy(nextBoat.position);boat.rotation.set(0,now>=72&&now<90?PI:atan2(-18*sin(a),10*cos(a)),0);
@@ -12543,9 +12712,10 @@ const LivingVillageLife=(()=>{
     const ridden=boating&&craft===skiff;
     if(!ridden)tourLake(dt);
     // Oars and ripples keep time with the boat.
-    for(const [state,pace] of [[skiff,ridden?5:1.5],[dinghy,5]])
+    for(const [state,pace] of [[skiff,ridden?3.4:1.5],[dinghy,5]])
       state.shift+=dt*(THREE.MathUtils.clamp(Math.abs(state.speed)/pace,state===dinghy&&!boating?0:.12,1.9)-1);
     settle(boat,skiff,now,0);settle(punt,dinghy,now,2);
+    layStreaks(dt);
     for(const [wake,state] of [[trailing,skiff],[puntWake,dinghy]])wake.scale.setScalar(Math.max(.001,Math.min(1,Math.abs(state.speed)/1.2)));
   }
   for(let i=0;i<5;i++){
@@ -13428,32 +13598,109 @@ const LivingVillageLife=(()=>{
         if(k===1)lamp(fixed,X,Y-1.95,Z,1.12);
       }
     }
-    // An open boat slip below the east wheel, with a skiff between the finger piers.
+    // The boathouse below the east wheel: three roofed berths, two more along the outer piers.
     const slip=joint(fixed,56,-46.4,13);
     boatSlip=slip;slip.rotation.y=PI/2;
     const slipPlanks=[],solids=[];
     function solid(o,geometry){
       o.geometry=geometry;solids.push(o);return o;
     }
-    slipPlanks.push(solid(box(slip,wood,0,0,-4,12,.47,3,cedar),cube));
-    solid(box(slip,linen,0,2.6,-4.4,10,5,1.1,plaster),cube);
-    shutters(slip,0,2.74,-3.81);
-    for(const side of [-1,1]){
-      slipPlanks.push(solid(box(slip,wood,side*4.52,0,2,2.4,.42,10,cedar),cube));
-      for(let k=-1;k<3;k++){
-        solid(post(slip,bark,side*4.6,.54,k*3,.48,k===2?2.1:9.2),drum);
-        if(k===1)lamp(slip,side*4.6,3.78,3.4,1.4);
+    {
+    const walk=(x,z,w,d)=>{
+      slipPlanks.push(solid(box(slip,wood,x,0,z,w,.42,d,cedar),cube));
+      // Loose boards laid across the frame.
+      const across=w<d,n=Math.round((across?d:w)/.62);
+      for(let i=0;i<n;i++){
+        const at=(i+.5)/n-.5,tone=[0xb07a45,0xa26c3a,0xbd8850,0x94602f][(i*7+Math.round(x*3))%4&3];
+        box(slip,tone,across?x:x+at*w,.215,across?z+at*d:z,across?w+.12:w/n-.04,.05,across?d/n-.04:d+.12);
       }
-      solid(box(slip,jade,side*2.84,6,0,6.72,.46,11.6,cedar),cube).rotation.z=-side*.5;
-      solid(beam(slip,honey,side*5.69,4.55,5.77,0,7.54,5.77,.34),cube);
-      solid(beam(slip,wood,side*4.6,3,3,side*2.6,5.55,3,.39),cube);
+    };
+    walk(0,-4.9,16.4,4.6);
+    for(const x of [-7.2,-2.4,2.4,7.2]){
+      walk(x,2.7,1.5,10.6);
+      for(const z of [-2.2,1.9,5.4,7.7]){
+        const end=z>7,tall=z===1.9?0:end?1.5:Math.abs(x)<3?6.85:4.45;
+        // Roof posts stand on the inner edge, which leaves the planks free to walk.
+        for(const s of tall>2?[-.91*Math.sign(x)]:[-1,1])solid(post(slip,bark,x+s*.66,tall/2-13.1,z,tall>2?.34:.26,26.2+tall),drum);
+        if(end)for(const s of [-1,1])part(slip,hoop,0xd8b579,x+s*.66,.95,z,.42,.42,1.6).rotation.x=PI/2;
+      }
+      lamp(slip,x,2.05,7.75,.62);beam(slip,bark,x-.66,1.45,7.75,x,2.5,7.75,.07);beam(slip,bark,x+.66,1.45,7.75,x,2.5,7.75,.07);
     }
-    // A rowing boat like the old rower's lies ready between the piers, oars shipped.
-    const berth=joint(slip,0,-.58,2.6);berth.rotation.y=.05;
-    clinker(berth);oars(berth,true);
-    berth.traverse(o=>{if(o!==berth&&!o.children.length){o.geometry=cube;solids.push(o)}});
-    // The posts stand on the seabed.
-    for(const side of [-1,1])for(let k=-1;k<3;k++)solid(post(slip,bark,side*4.6,-13.2,k*3,.56,26.4),drum);
+    for(const x of [-7.6,-3.8,0,3.8,7.6])solid(post(slip,bark,x,-13.3,-6.7,.34,26.4),drum);
+    // Plaster and timber at the back, under a deep shingled roof.
+    const eave=3.62,ridge=8.1,half=8.9,lean=atan2(ridge-eave,half),long=Math.hypot(half,ridge-eave);
+    solid(box(slip,linen,0,2.05,-6.95,15.2,3.7,.34,plaster),cube);
+    const gable=new THREE.Shape([[-7.6,0],[7.6,0],[0,3.95]].map(([x,y])=>new THREE.Vector2(x,y)));
+    part(slip,new THREE.ExtrudeGeometry(gable,{depth:.3,bevelEnabled:false}),linen,0,3.86,-7.1,1,1,1,plaster);
+    for(const z of [-7.16,-6.74]){
+      for(const y of [.42,3.86])box(slip,bark,0,y,z,15.5,.26,.16,cedar);
+      for(const x of [-7.55,-5,-2.5,2.5,5,7.55])box(slip,bark,x,2.1,z,.26,3.5,.15,cedar);
+      for(const s of [-1,1]){
+        beam(slip,bark,s*7.3,.6,z,s*5.2,3.7,z,.17);beam(slip,bark,s*3.8,3.95,z,s*3.8,5.8,z,.2);
+        beam(slip,bark,s*3.6,3.95,z,0,6.9,z,.2);
+      }
+      post(slip,brass,0,5.35,z,.9,.06).rotation.x=PI/2;
+      part(slip,drum,0xffdb92,0,5.35,z+Math.sign(z+7)*.02,.74,.07,.74,pane).rotation.x=PI/2;
+    }
+    for(const x of [-3.75,3.75])shutters(slip,x,2.25,-6.72);
+    for(const x of [-3.75,3.75]){const pair=joint(slip,x,2.25,-7.18);pair.rotation.y=PI;shutters(pair,0,0,0)}
+    for(const s of [-1,1]){
+      const slope=joint(slip,s*half/2,(eave+ridge)/2,-.3);slope.rotation.z=-s*lean;
+      solid(box(slope,0x54352a,0,-.1,0,long+.1,.16,14.9,cedar),cube);
+      for(let row=0;row<9;row++)for(let k=0;k<9;k++){
+        const u=(row+.5)/9-.5,shade=[0x2f7169,0x39847a,0x347a72,0x2a645f,0x43907f][(row*3+k*5+(s>0?2:0))%5];
+        const tile=box(slope,shade,s*u*long,.06+.03*((k+row)%2),(k-4)*1.66+(row%2?.4:-.4)*.5,long/9+.3,.11,1.62);
+        tile.rotation.z=s*.075;
+      }
+      for(const z of [-7.4,6.9])box(slope,honey,0,.02,z+.3,long+.3,.34,.2,cedar);
+      box(slip,bark,s*7.2,4.18,-.4,.26,.3,13,cedar);
+      // Side rails, with oars and life rings hung along them.
+      for(const y of [.95,1.6])box(slip,honey,s*7.85,y,-4.6,.12,.12,3.8,cedar);
+      const ring=part(slip,hoop,0xf7ead2,s*7.98,1.35,-3.6,1.05,1.05,3.1);ring.rotation.y=PI/2;
+      for(let k=0;k<4;k++){const a=k*PI/2+.4;box(slip,red,s*7.98,1.35+.49*sin(a),-3.6+.49*cos(a),.15,.17,.17).rotation.x=-a}
+    }
+    box(slip,honey,0,ridge+.1,-.3,.42,.3,15.3,cedar);
+    for(const z of [-7.7,7.1]){const tip=oval(slip,brass,0,ridge+.42,z,.3,.62,.3);beam(slip,brass,0,ridge+.1,z,0,ridge+.5,z,.09)}
+    // Tie beams carry lanterns over each berth.
+    for(const z of [5.4,-2.2]){
+      box(slip,bark,0,4.1,z,15,.3,.3,cedar);box(slip,bark,0,5.9,z,.26,3.6,.26,cedar);
+      for(const s of [-1,1]){beam(slip,wood,s*1.8,4.2,z,0,6.1,z,.2);beam(slip,wood,s*6.6,2.9,z,s*5.4,4.05,z,.18);beam(slip,wood,s*1.8,2.9,z,s*3,4.05,z,.18);beam(slip,wood,s*1.8,2.9,z,s*.7,4.05,z,.18)}
+      for(const x of [-4.8,0,4.8]){post(slip,bark,x,3.72,z,.04,.5);lamp(slip,x,3.05,z,.66)}
+    }
+    // Pennants sag between the gable posts.
+    for(let i=0;i<22;i++){
+      const u=i/21,x=-7.1+14.2*u,sag=4.02-.34*Math.abs(sin(3*PI*u));
+      const flag=part(slip,cone,[red,0xffd472,jade,linen][i%4],x,sag-.17,5.66,.3,.36,.04);flag.rotation.z=PI;
+    }
+    const board=new THREE.MeshLambertMaterial({map:villagePaint(c=>{
+      c.fillStyle='#5b3424';c.fillRect(0,0,512,512);grain(c,40);c.strokeStyle='#e2b257';c.lineWidth=12;c.strokeRect(14,14,484,484);
+      c.fillStyle='#ffe9bd';c.textAlign='center';c.textBaseline='middle';c.save();c.scale(1,2.6);
+      c.font='600 62px Georgia,serif';c.fillText('Boathouse',256,72);
+      c.font='30px Georgia,serif';c.fillStyle='#f4cf86';c.fillText('Take a boat · 船屋',256,133);c.restore();
+    })});
+    box(slip,bark,0,5.02,5.72,3.7,1.5,.12,cedar);part(slip,plane,0xffffff,0,5.02,5.8,3.5,1.35,1,board);
+    for(const s of [-1,1])beam(slip,brass,s*1.5,5.7,5.72,s*1.5,6.5,5.5,.06);
+    // The boatwright's corner: a bench with a half-finished oar, rope, barrels, nets and a stove.
+    solid(box(slip,honey,-5.3,1.02,-6.1,3.3,.14,1.05,cedar),cube);
+    for(const x of [-6.8,-3.8])solid(box(slip,bark,x,.6,-6.1,.18,.8,.9),cube);
+    box(slip,0xd8a766,-5.3,1.14,-6.05,2.5,.08,.1);box(slip,0xd8a766,-4.2,1.14,-6.05,.7,.07,.28);
+    box(slip,0x77858a,-6.3,1.15,-6.2,.5,.1,.16);post(slip,jade,-6.6,1.25,-5.85,.2,.3);
+    for(let k=0;k<5;k++){const oar=joint(slip,-1.65+.28*k,2.05,-6.68);box(oar,honey,0,0,0,.07,2.8,.07);box(oar,[red,jade,0xd59a35,0x49679a,wood][k],0,1.05,0,.22,.7,.07)}
+    for(const [x,z,size] of [[5.9,-6.05,1],[6.8,-5.6,.86],[6.1,-5.15,.7]]){
+      solid(post(slip,0x9a6236,x,.22+.55*size,z,.82*size,1.1*size),drum);
+      for(const y of [.28,.82])part(slip,hoop,0x6f5338,x,.22+y*size,z,.9*size,.9*size,1.3).rotation.x=PI/2;
+    }
+    for(let k=0;k<4;k++)part(slip,hoop,0xd8b579,4.5,.3+.11*k,-5.9,.98-.08*k,.98-.08*k,2.2).rotation.x=PI/2;
+    solid(box(slip,0x8a5b34,3.4,.55,-6.2,1,.7,.8,cedar),cube);box(slip,0xf0dfb4,3.4,.92,-6.2,.72,.06,.52);
+    for(let k=0;k<5;k++)oval(slip,k%2?0x8fb6bd:0xa9c6c4,3.14+.13*k,.98,-6.2+.1*sin(k*4),.13,.11,.46).rotation.y=.5*sin(k);
+    for(let k=0;k<9;k++)beam(slip,0xbfa46a,2.9+.2*k,3.7,-6.62,2.7+.24*k,1.2+.5*Math.abs(k-4)/4,-6.55,.025);
+    for(let k=0;k<4;k++)beam(slip,0xbfa46a,2.8,1.9+.45*k,-6.6,4.7,1.9+.45*k,-6.6,.025);
+    // Boxes of flowers brighten the outer piers.
+    for(const s of [-1,1])for(const z of [-1,4]){
+      box(slip,bark,s*7.75,.5,z,.42,.42,1.5,cedar);
+      for(let k=-2;k<=2;k++)oval(slip,k%2?0xf0a7c0:0xffd472,s*7.75,.85+.05*Math.abs(k),z+.28*k,.34,.3,.34,blossom);
+    }
+    }
     slipDeck=buildWorldCollision(slipPlanks);
     slipSolids=buildWorldCollision(solids);
     // Fit linen sails to the western lookout above its spiral garden.
@@ -15536,7 +15783,12 @@ const LivingVillageLife=(()=>{
     moving.updateMatrixWorld();fresh=true;
   }
   // A passenger and the boat must move together on every frame, not only on the village's slower ticks.
-  animateLife.float=t=>{steerBoat(t);boat.updateMatrixWorld(true);punt.updateMatrixWorld(true);fresh=true};
+  animateLife.tour=dt=>tourLake(dt,true);
+  animateLife.streaks=()=>streaks;
+  animateLife.float=t=>{steerBoat(t);boat.updateMatrixWorld(true);
+    // A berth empties the moment its boat is taken.
+    waiting.forEach((model,k)=>{const shown=moored[k].afloat;if(model.userData.shown!==shown){model.userData.shown=shown;model.updateMatrixWorld(true)}});
+    punt.updateMatrixWorld(true);fresh=true};
   // Run after the camera settles, just before drawing.
   animateLife.cull=()=>{
     cam.updateMatrixWorld();
@@ -15558,7 +15810,7 @@ function updateVisitor(now,dt){
   if(swimming&&swimChimeStart&&now-swimChimeStart>=200){keys.add('c');swimChimeStart=0}
   const beforeX=position.x,beforeZ=position.z;
   player.userData.rowing=boating&&seat==='middle'?2.2*(now/1000+dinghy.shift):null;
-  placeSeatSigns(now);
+  fallAboard(now);placeSeatSigns(now);
   if(boating)rowBoat(dt);
   else if((walking && (keys.size||joyX||joyY))||airborne){
     const held=(a,b)=>Number(keys.has(a)||keys.has(b));
@@ -15707,7 +15959,7 @@ function frame(now){
     const closeTeacher=walking&&swimming&&!inTent&&position.distanceTo(teacherBoardGroup.position)<6.2;
     if(walking&&!piloting&&!airborne&&!inTent){
       const berth=boatInReach();
-      if(actions.dataset.berth!==(berth===skiff?'skiff':berth?'dinghy':'')||actions.dataset.tower!==towerLevel())hud();
+      if(actions.dataset.berth!==String(boats.indexOf(berth))||actions.dataset.slip!==String(atBoathouse())||actions.dataset.tower!==towerLevel())hud();
     }
     if(closeTeacher!==nearTeacherBoard){nearTeacherBoard=closeTeacher;hud()}
     // Detect proximity to Lotus Temple or Golden Island Sanctuary + animate incense smoke & brazier fire.
