@@ -19,8 +19,8 @@
 - In **Sky-Bell Grove**, click the bronze bell to ring it or choose a meditation cushion to sit.
 - **Mood & Weather** offers six moods, including Rainy Dusk, with separate toggles for Rain, Snow, Water, Chimes, and Music.
 - In *Starlight Hollow*, slip between the oak roots to read *Notes from the Keeper*. Kuhn, you can update the notes anytime by editing [`keeper-notes.json`](./keeper-notes.json).
-- **Spawn boat** gives you a rowing boat of your own, beside you in the water or at the mouth of the boathouse. Swim up to the old rower and the button becomes **Ride with rower**. Steer with W/A/S/D or the stick, hold Shift to go faster, and choose **Leave boat** to step onto the boathouse deck, the lighthouse jetty or into the water.
-- The **lighthouse** stands on its own rock in the open water to the east. Row or swim to the jetty and climb the steps to the terrace.
+- **Spawn boat** gives you a rowing boat of your own, beside you in the water or at the mouth of the boathouse. Every boat has three seats. Swim near one and click a sign or a seat, or use the **Front seat**, **Row** and **Back seat** buttons. The old rower stops for you and keeps his own oars. If you take a passenger seat in your own boat, a villager hops in to row. Steer with W/A/S/D or the stick from any seat, hold Shift to go faster, and choose **Leave boat** to step onto the boathouse deck or the lighthouse jetty, or to slip over the side.
+- The **lighthouse** stands on its own rock in the open water to the east. Row or swim to the jetty, walk in through the open door and climb the spiral stair to the gallery. **Climb to the top** takes you there at once.
 - The sea is open for 3 km in every direction. Dive for coral gardens, kelp forests, trenches, whales, turtles, manta rays, shipwrecks and ruins.
 - Four old billboards are hidden on the lakebed beneath the island. Dive to find them, then click one. The *3D Artist Chronicle Billboard* tells the village’s story through entries from [`artist-journal.json`](./artist-journal.json).
 
