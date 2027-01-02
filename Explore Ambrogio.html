@@ -1619,11 +1619,7 @@ function makeWaterfall(){
   const grandArch=new THREE.Mesh(new THREE.TorusGeometry(9.5,1.1,7,18,Math.PI),archMat);
   grandArch.position.set(4,-74,36);grandArch.rotation.y=.35;grotto.add(grandArch);
   // 3. Towering swaying kelp forest & glowing bioluminescent coral reefs.
-  const sounding=new THREE.Raycaster(new THREE.Vector3(),new THREE.Vector3(0,-1,0));
-  function reefFloor(x,z){
-    sounding.ray.origin.set(x,-45,z);
-    return sounding.intersectObject(seabed,false)[0].point.y;
-  }
+  const reefFloor=seabedAt;
   // Join the exported foundations below the surface and bury all four corners in the bed.
   craftInstances(grotto,new THREE.BoxGeometry(),archMat,10,(o,i)=>{
     const x=-3+(i%2?2.2:-2.2),z=25+10*Math.floor(i/2),top=-52.65;
@@ -2512,7 +2508,7 @@ function lightVillage(ms,underwater,now){
 
 const views = {
   'Grand View':[0,14,4,215,.24,.22],
-  'Golden island':[-3,2.8,74,61,2.71,.29], Waterfall:[13,-22,33,110,.48,.14], Reservoir:[-2,19,32,299,1.06,.48],
+  Lighthouse:[104,-25,-58,95,2.45,.09], 'Golden island':[-3,2.8,74,61,2.71,.29], Waterfall:[13,-22,33,110,.48,.14], Reservoir:[-2,19,32,299,1.06,.48],
   Village: [-.8,11.3,0,105.5,.08,.18], 'Whole oak': [0,29,-3,230,.28,.22],
   'Sky-Bell Grove':[30,13.45,21.6,58.5,1.168,.075],
   Square: [-8,3,7,53,.20,.41], Treehouses: [6,21,-13,57,.25,.12]
@@ -7889,6 +7885,7 @@ function buildWorldCollision(meshes){
   const ray=new THREE.Ray(),hit=new THREE.Vector3();
   let stamp=0,west=Infinity,east=-Infinity,north=Infinity,south=-Infinity;
   const cell=n=>Math.floor(n/3),key=(x,y,z)=>(x+256)*1048576+(y+256)*1024+z+256;
+  const corner=(pos,index,i,matrix)=>new THREE.Vector3().fromBufferAttribute(pos,index?index.getX(i):i).applyMatrix4(matrix);
   for(const mesh of meshes){
     const g=mesh.geometry,pos=g.attributes.position,index=g.index;
     mesh.updateWorldMatrix?.(true,false);
@@ -7899,14 +7896,15 @@ function buildWorldCollision(meshes){
         mesh.getMatrixAt(instance,matrix);matrix.premultiply(mesh.matrixWorld);
       }else matrix.copy(mesh.matrixWorld);
       for(let i=g.drawRange.start;i+2<end;i+=3){
-        const points=[0,1,2].map(k=>new THREE.Vector3().fromBufferAttribute(pos,index?index.getX(i+k):i+k).applyMatrix4(matrix));
-        const [a,b,c]=points,det=(b.x-a.x)*(c.z-a.z)-(b.z-a.z)*(c.x-a.x);
-        tri.set(a,b,c);const normalY=Math.abs(tri.getNormal(closest).y);
+        const a=corner(pos,index,i,matrix),b=corner(pos,index,i+1,matrix),c=corner(pos,index,i+2,matrix);
+        const ux=b.x-a.x,uy=b.y-a.y,uz=b.z-a.z,vx=c.x-a.x,vy=c.y-a.y,vz=c.z-a.z,det=ux*vz-uz*vx;
+        const normalY=Math.abs(det)/(Math.hypot(uy*vz-uz*vy,det,ux*vy-uy*vx)||1);
         const t={a,b,c,det,normalY,stamp:0,minX:Math.min(a.x,b.x,c.x),maxX:Math.max(a.x,b.x,c.x),
           minY:Math.min(a.y,b.y,c.y),maxY:Math.max(a.y,b.y,c.y),minZ:Math.min(a.z,b.z,c.z),maxZ:Math.max(a.z,b.z,c.z)};
         west=Math.min(west,t.minX);east=Math.max(east,t.maxX);north=Math.min(north,t.minZ);south=Math.max(south,t.maxZ);
-        for(let x=cell(t.minX);x<=cell(t.maxX);x++)for(let y=cell(t.minY);y<=cell(t.maxY);y++)
-          for(let z=cell(t.minZ);z<=cell(t.maxZ);z++){
+        const x1=cell(t.maxX),y0=cell(t.minY),y1=cell(t.maxY),z0=cell(t.minZ),z1=cell(t.maxZ);
+        for(let x=cell(t.minX);x<=x1;x++)for(let y=y0;y<=y1;y++)
+          for(let z=z0;z<=z1;z++){
             const id=key(x,y,z);let bin=cells.get(id);if(!bin){bin=[];cells.set(id,bin)}bin.push(t);
           }
       }
@@ -7993,10 +7991,17 @@ const glazeTileTex=new THREE.CanvasTexture(tileCanvas);glazeTileTex.colorSpace=T
 glazeTileTex.wrapS=glazeTileTex.wrapT=THREE.RepeatWrapping;glazeTileTex.repeat.set(5,3);
 
 // Painted surfaces use a shared palette of cinnabar, aged gold and kingfisher blue.
+const grains=new Map();
 function grain(c,length=3){
-  for(let i=0;i<27000;i++){
-    c.fillStyle=i%2?'#fff4bd16':'#2d101016';c.fillRect(Math.random()*512,Math.random()*512,1,Math.random()*length);
+  // Paint each length of fibre once, then reuse it.
+  if(!grains.has(length)){
+    const sheet=document.createElement('canvas');sheet.width=sheet.height=512;grains.set(length,sheet);
+    const g=sheet.getContext('2d');
+    for(let i=0;i<27000;i++){
+      g.fillStyle=i%2?'#fff4bd16':'#2d101016';g.fillRect(Math.random()*512,Math.random()*512,1,Math.random()*length);
+    }
   }
+  c.drawImage(grains.get(length),0,0);
 }
 function villagePaint(paint,rx=1,ry=1){
   const canvas=document.createElement('canvas');canvas.width=canvas.height=512;
@@ -8594,6 +8599,9 @@ const boatInverse=new THREE.Matrix4();
 // The rowing boat. It tours the lake until a visitor takes it, then waits wherever it is left.
 const skiff={x:22,z:49,heading:0,speed:0,turn:0,shift:0,moored:false};
 let boating=false,openOcean=null;
+// The lighthouse rock stands in open water east of the boathouse. Its jetty and door face the village.
+const lighthouse={x:104,z:-58,top:3.6,size:5,angle:Math.atan2(-104,58)};
+function nearLighthouse(x,z,reach=27){return Math.hypot(x-lighthouse.x,z-lighthouse.z)<reach}
 function nearSlip(x,z){return x>49&&x<65&&z>5&&z<21}
 const worldCollision={
   floor(x,z,low,high,foot=.12){
@@ -8862,7 +8870,8 @@ function move(dx,dz){
       if(radius>1){x/=radius;z=32+(z-32)/radius}
       if(position.y>=swimY-.45){
         // Both deck tops are ~0.82 m above water. Only pull up onto walkable surfaces.
-        const climb=nearSlip(x,z)?slipDeck.floor(x,z,swimY+.25,lakeY+.9,.26):null;
+        const climb=nearSlip(x,z)?slipDeck.floor(x,z,swimY+.25,lakeY+.9,.26):
+          nearLighthouse(x,z)?walkways.floor(x,z,swimY+.25,lakeY+.9,.26):null;
         if(climb!==null && !worldCollision.blocked(position,x,climb,z)){
           swimming=false;swimVy=0;position.set(x,climb,z);onCanopy=true;hud();return;
         }
@@ -8946,13 +8955,14 @@ function sitInBoat(){
   position.set(skiff.x-1.34*Math.sin(skiff.heading),lakeY-.2+.025*Math.sin(performance.now()*.0019),skiff.z-1.34*Math.cos(skiff.heading));
   facing=skiff.heading+Math.PI;
 }
-// Step onto the boathouse deck when it is in reach, otherwise slip over the side.
+// Step onto the boathouse deck or the lighthouse jetty when one is in reach, otherwise slip over the side.
 function leaveBoat(){
   const at={x:skiff.x,y:lakeY,z:skiff.z},{sin,cos}=Math;let spot=null;
-  if(Math.hypot(at.x-57,at.z-13)<15)for(let i=0;i<64&&!spot;i++){
+  const dock=Math.hypot(at.x-57,at.z-13)<15,deck=dock?slipDeck:walkways,solid=dock?slipSolids:fixtures;
+  if(dock||nearLighthouse(at.x,at.z,32))for(let i=0;i<64&&!spot;i++){
     const a=i*Math.PI/8,radius=1.7+.8*Math.floor(i/16),x=at.x+radius*sin(a),z=at.z+radius*cos(a);
-    const y=slipDeck.floor(x,z,lakeY+.3,lakeY+1.3,.22);
-    if(y!==null&&!slipSolids.blocked({x,y:y+3,z},x,y,z))spot={x,y,z,deck:true};
+    const y=deck.floor(x,z,lakeY+.3,lakeY+1.3,.22);
+    if(y!==null&&!solid.blocked({x,y:y+3,z},x,y,z))spot={x,y,z,deck:true};
   }
   for(const a of [Math.PI/2,-Math.PI/2,Math.PI,0]){
     if(spot)break;
@@ -10458,7 +10468,7 @@ function makeOakUnderworld(){
       for(let i=0;i<620;i++){
         const y=rand()*n;
         c.strokeStyle=i%3?'#270c032a':'#ffca8029';c.lineWidth=.23+rand()*.93;c.beginPath();
-        for(let x=0;x<=n;x+=4)c.lineTo(x,y+2*sin(x*.042+y*.03)+1.7*cos(x*.027+y*.086)+8*Math.exp(-((x-208)**2+(y-220)**2)/3600)*sin((y-220)*.08));
+        for(let x=0;x<=n;x+=8)c.lineTo(x,y+2*sin(x*.042+y*.03)+1.7*cos(x*.027+y*.086)+8*Math.exp(-((x-208)**2+(y-220)**2)/3600)*sin((y-220)*.08));
         c.stroke();
       }
       for(let i=8;i<43;i++){
@@ -12938,7 +12948,7 @@ function makeLivingMeadow(){
   const square=(x,z)=>hypot(x+8,z-9)-11.09,oak=(x,z)=>hypot(x-10,z+14)-5.8;
   // Half extents, including counters, temple terrace and steps, anvil and landing lamps.
   const boxes=[[-13,-4.4,5.3,5.9],[-13,1.7,3.1,1.1],[-19,27,2.6,2.6],
-    [10,29,1.6,1.6],[6.45,-4.12,1.85,3.18],[-17.25,8.59,2.5,1.85],[-6.54,2.02,1.9,1],[-15.72,21.39,1.1,.56],
+    [6.45,-4.12,1.85,3.18],[-17.25,8.59,2.5,1.85],[-6.54,2.02,1.9,1],[-15.72,21.39,1.1,.56],
     [-3,13,2.35,1.8],[-3,27,3,3.9],[-8.8,26.5,2.6,4.3],[2,18.1,.22,.22],[-19.48,7.1,.22,.22],
     [-26.33,3.62,.33,.735],[-23.92,12.36,.33,.735]];
   // The bank and cottage margins already clear the mill, lattices and school supplies.
@@ -14499,6 +14509,9 @@ function makeOpenOcean(){
     // Turn away from the lagoon and from sights.
     if(home(o.x,o.z)<1.2){
       const out=Math.atan2(o.x-4,o.z-32)-o.a;o.a+=dt*1.5*sin(out);
+    }
+    if(nearLighthouse(o.x,o.z,24)){
+      const out=Math.atan2(o.x-lighthouse.x,o.z-lighthouse.z)-o.a;o.a+=dt*1.5*sin(out);
     }
     o.x+=dt*o.speed*sin(o.a);o.z+=dt*o.speed*cos(o.a);
     const goal=min(-50.5,max(seabedAt(o.x,o.z)+max(1.2,o.size*1.4),seabedAt(o.x+4*sin(o.a),o.z+4*cos(o.a))+o.high+1.4*sin(t*.3+o.seed)));
@@ -19067,9 +19080,50 @@ const LivingVillageLife=(()=>{
       });
     }
 
+    // Boulders climb from the seabed to a paved terrace, with steps down to a jetty at the waterline.
+    function makeSkerry(base){
+      const boulder=new THREE.DodecahedronGeometry(1,0),spots=[[0,-14,0,10.5,15,10.5]];
+      for(let tier=0;tier<5;tier++)for(let i=0;i<8;i++){
+        const a=i*PI/4+tier*.37,d=12.6-1.35*tier+1.1*sin(i*5+tier),size=6.3-.62*tier+sin(i*3+tier*2);
+        spots.push([d*sin(a),-23+4.7*tier,d*cos(a),size,size*.86,size]);
+      }
+      // Leave the steps clear on the village side.
+      for(let i=0;i<15;i++){
+        const a=.62+i*(tau-1.24)/14,size=1.7+1.1*sin(i*4.1)**2+.7*(i%4===1);
+        spots.push([(10.1+.9*cos(i*3))*sin(a),.5+.5*sin(i*2.7),(10.1+.9*cos(i*3))*cos(a),size,size*1.15,size*.94]);
+      }
+      base.updateWorldMatrix(true,false);
+      const granite=new THREE.MeshStandardMaterial({flatShading:true,roughness:.93}),world=new THREE.Matrix4();
+      // The rock stays in the open scene, so divers see it when the village above is hidden.
+      const rocks=craftInstances(scene,boulder,granite,spots.length,(o,i,m)=>{
+        const [x,y,z,w,height,d]=spots[i];
+        o.position.set(x,y,z);o.scale.set(w,height,d);o.rotation.set(.5*sin(i*7),i*1.9,.4*cos(i*5));
+        o.applyMatrix4(base.matrixWorld);o.updateMatrix();
+        m.setColorAt(i,new THREE.Color(y<-1?0x46545a:i%5===0?0x66754c:i%2?0x77736d:0x8a857b));
+        addFixture(boulder,world.copy(o.matrix).clone());
+      });
+      rocks.name='Lighthouse rock';rocks.castShadow=rocks.receiveShadow=true;
+      const paved=(shape,o)=>{o.geometry=shape;walkParts.push(o)},top=lighthouse.top;
+      paved(drum,post(base,0x8d877c,0,top-2.5,0,18.6,5));
+      for(let i=0;i<22;i++){
+        const a=(i+.5)*tau/22;if(Math.cos(a)>.95)continue;
+        box(base,i%3?0x9c9588:0x7c776e,8.75*sin(a),top+.16,8.75*cos(a),2.25,.5,.5).rotation.y=a;
+      }
+      for(let i=0;i<8;i++)tread(base,i%2?0x9a9388:0x86807a,0,.8+.35*i-.75,13.55-.62*i,3.1,1.5,.72);
+      for(let i=0;i<12;i++)tread(base,i%3?wood:0x8c5734,0,.66,14.2+.62*i,3,.28,.58);
+      for(const s of [-1,1]){
+        box(base,bark,1.15*s,.42,17.6,.24,.22,7.4);
+        for(const z of [14.6,17.7,20.7])post(base,bark,1.42*s,-1.1,z,.34,5.2);
+        lamp(base,1.42*s,2.35,20.7,.62);lamp(base,2*s,top+1.25,8.3,.62);
+        post(base,bark,2*s,top+.45,8.3,.2,.9);
+      }
+    }
     function makeCozyWonders(){
-      // A stone footing, cedar upper storey and gallery on each headland.
-      const mill=joint(fixed,-19,0,27),beacon=joint(fixed,10,0,29);
+      // A stone footing, cedar upper storey and gallery for the mill and the lighthouse.
+      const mill=joint(fixed,-19,0,27),skerry=joint(fixed,lighthouse.x,lakeY,lighthouse.z);
+      skerry.rotation.y=lighthouse.angle;
+      const beacon=joint(skerry,0,lighthouse.top,0);beacon.scale.setScalar(lighthouse.size);
+      makeSkerry(skerry);
       for(const tower of [mill,beacon]){
         const big=tower===mill,r=big?1.85:1.08,h=big?3.4:2.7;
         part(tower,hem,0xbfae94,0,h/2-.08,0,2*r,h+.16,2*r);
@@ -19107,11 +19161,13 @@ const LivingVillageLife=(()=>{
         post(tower,bark,0,cap,0,1.98*r,.19);
         part(tower,cone,red,0,cap+.57*r,0,2*r,1.14*r,2*r,cedar);
         oval(tower,brass,0,cap+1.14*r,0,.3,.42,.3);
-        box(tower,bark,0,.89,r+.09,.93,1.78,.18,cedar);
-        oval(tower,bark,0,1.74,r+.09,.93,.92,.18);
-        oval(tower,brass,.28,.92,r+.2,.1,.1,.1);
-        box(tower,wood,0,2.37,r-.03,.1,.12,.83);
-        lamp(tower,0,2.04,r+.31,.49);
+        // The lighthouse is drawn at five times its modelled size. Keep its door fit for people.
+        const fit=big?1:.34,door=joint(tower,0,0,(r+.09)*(1-fit));door.scale.setScalar(fit);
+        box(door,bark,0,.89,r+.09,.93,1.78,.18,cedar);
+        oval(door,bark,0,1.74,r+.09,.93,.92,.18);
+        oval(door,brass,.28,.92,r+.2,.1,.1,.1);
+        box(door,wood,0,2.37,r-.03,.1,.12,.83);
+        lamp(door,0,2.04,r+.31,.49);
       }
       // Bow the linen between the spars and widen it toward the sail tips.
       const sail=new THREE.PlaneGeometry(1,1,8,12),v=sail.attributes.position;
@@ -19167,7 +19223,8 @@ const LivingVillageLife=(()=>{
         rotor.rotation.z=.45-.23*turn-.06*sin(.53*turn);
       });
 
-      const lens=joint(moving,beacon.position.x,5.4,beacon.position.z);
+      const lens=joint(moving,lighthouse.x,lakeY+lighthouse.top+5.4*lighthouse.size,lighthouse.z);
+      lens.scale.setScalar(lighthouse.size);
       post(beacon,bark,0,4.7,0,2.1,.18);
       for(const y of [4.81,5.93])part(beacon,hoop,brass,0,y,0,2,2,1.1).rotation.x=PI/2;
       for(let i=0;i<8;i++)post(beacon,wood,.87*sin(i*PI/4),5.4,.87*cos(i*PI/4),.091,1.4);
@@ -19228,7 +19285,7 @@ const LivingVillageLife=(()=>{
         gleam.scale.setScalar(2.3*lanternLight.value);
         glints.opacity=.22+.15*lanternLight.value;
         amberLens.emissiveIntensity=.18+1.16*lanternLight.value;
-        gold.opacity=.084*lanternLight.value;
+        gold.opacity=.12*lanternLight.value;
       });
 
       // Grow a low fork out of the trunk. Both suspension knots share one pivot.
@@ -19857,7 +19914,9 @@ function updateVisitor(now,dt){
   }
   if(now>=nextSave && !document.hidden){persistVisit();nextSave=now+2000}
 }
+let holding=false;
 function frame(now){
+  if(holding){requestAnimationFrame(frame);return}
   const dt=THREE.MathUtils.clamp((now-last)/1000,0,.08);last=now;
   seasons.tick(dt);
   if(movie.active)movie.tick(now);
@@ -20148,7 +20207,8 @@ async function prepare(...roots){
   }
 }
 // The lake comes first. A visitor can dive within seconds of arriving.
-const hearthWarmup=new Promise(resolve=>requestAnimationFrame(()=>setTimeout(resolve,0)))
+let firstView;
+const hearthWarmup=new Promise(resolve=>{firstView=resolve})
   .then(idleFrame).then(()=>prepare(scene.getObjectByName('Sunken underwater world'),swimRing))
   .catch(error=>console.warn('Lake preparation unavailable',error))
   .then(()=>oakUnderworld.prepareFilm())
@@ -20185,10 +20245,40 @@ else if(!params.has('movie')&&params.get('render3d')!=='1'){
   watch.onclick=()=>window.villageMovie.start();enter.onclick=dismissWelcome;
   for(const event of ['pointerdown','wheel','keydown'])window.addEventListener(event,onWelcomeInput,{capture:true,passive:true});
 }
-requestAnimationFrame(now=>{
-  frame(now);
-  delete document.documentElement.dataset.loading;
-  document.querySelector('.load-status').remove();
+// Drawing straight away would compile one shader at a time and wait for each. Run the first frame
+// without drawing to settle the lights and sky, then hand the graphics driver every shader at once.
+async function openView(){
+  const wanted=new Map(),status=document.querySelector('.load-status');
+  const sight=new THREE.Frustum().setFromProjectionMatrix(
+    new THREE.Matrix4().multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse));
+  // Whatever lies behind the camera is prepared later, while the page is idle.
+  scene.traverseVisible(o=>{
+    if(!o.material||o.frustumCulled&&!o.isSprite&&o.geometry&&!sight.intersectsObject(o))return;
+    const key=[[o.material].flat().map(m=>m.id),o.type,!!o.isInstancedMesh,!!o.instanceColor,o.receiveShadow].join();
+    if(!wanted.has(key))wanted.set(key,o);
+  });
+  r.compile({traverse:visit=>wanted.forEach(o=>visit(o)),traverseVisible(){}},cam,scene);
+  const programs=r.info.programs.slice(),began=performance.now();
+  for(;;){
+    const done=programs.filter(program=>program.isReady()).length;
+    if(done===programs.length||performance.now()-began>20000)break;
+    status.textContent='Painting the village… '+Math.round(100*done/programs.length)+'%';
+    await new Promise(resolve=>setTimeout(resolve,15));
+  }
+}
+requestAnimationFrame(async now=>{
+  const paint=r.render;r.render=()=>{};
+  r.debug.checkShaderErrors=false;
+  try{
+    frame(now);holding=true;
+    await openView().catch(error=>console.warn('Shaders will compile as they are drawn',error));
+  }finally{r.render=paint;holding=false}
+  sun.shadow.needsUpdate=true;lastAmbient=-Infinity;needsRender=true;
+  requestAnimationFrame(()=>{
+    delete document.documentElement.dataset.loading;
+    document.querySelector('.load-status').remove();
+    requestAnimationFrame(()=>setTimeout(firstView,0));
+  });
 });
 })().catch(e=>document.querySelector('.load-status').textContent='Could not load the village. '+e.message)
 </script></html>
