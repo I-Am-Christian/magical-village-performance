@@ -228,20 +228,27 @@ export function joinVillage(client, { scene, position, heading, riding, visitorI
       scene.add(peer.balloon);visitorBalloons?.add(peer.balloon.position);
     }else if(!at && peer.balloon){visitorBalloons?.delete(peer.balloon.position);scene.remove(peer.balloon);peer.balloon=null}
     if(at)peer.balloon.position.fromArray(at);
-    // A passenger sits in the stern, facing the bow.
-    if(p.boat===true&&!peer.boat){
-      peer.boat=new THREE.Group();
-      const wood=new THREE.MeshStandardMaterial({color:0x784328}),trim=new THREE.MeshStandardMaterial({color:0xc58646});
-      for(let i=-6;i<=6;i++){
-        const u=i/6,width=1.74-1.45*u*u,y=.255+.41*u**4;
-        for(const [mat,x,Y,w,h] of [[wood,0,y-.1,width,.26],[wood,width*.48,y+.14,.14,.5],[wood,-width*.48,y+.14,.14,.5],[trim,width*.48,y+.42,.17,.08],[trim,-width*.48,y+.42,.17,.08]]){
-          const plank=new THREE.Mesh(new THREE.BoxGeometry(w,h,.42),mat);plank.position.set(x,Y,-1.34+i*.36);peer.boat.add(plank);
-        }
-      }
-      peer.body.add(peer.boat);
-    }else if(p.boat!==true&&peer.boat){
+    // A passenger sits in the stern, facing the bow. Someone rowing sits amidships with a pair of oars.
+    const seat=p.boat!==true?'':p.row===true?'oars':'stern';
+    if(peer.boat&&peer.boat.name!==seat){
       peer.body.remove(peer.boat);peer.boat.traverse(o=>{o.geometry?.dispose();o.material?.dispose()});peer.boat=null;
     }
+    if(seat&&!peer.boat){
+      peer.boat=new THREE.Group();peer.boat.name=seat;
+      const wood=new THREE.MeshStandardMaterial({color:0x784328}),trim=new THREE.MeshStandardMaterial({color:0xc58646});
+      for(let i=-6;i<=6;i++){
+        const u=i/6,width=1.74-1.45*u*u,y=-.075+.41*u**4;
+        for(const [mat,x,Y,w,h] of [[wood,0,y-.1,width,.26],[wood,width*.48,y+.14,.14,.5],[wood,-width*.48,y+.14,.14,.5],[trim,width*.48,y+.42,.17,.08],[trim,-width*.48,y+.42,.17,.08]]){
+          const plank=new THREE.Mesh(new THREE.BoxGeometry(w,h,.42),mat);plank.position.set(x,Y,(seat==='oars'?.15:-1.34)+i*.36);peer.boat.add(plank);
+        }
+      }
+      if(seat==='oars')for(const s of [-1,1]){
+        const oar=new THREE.Mesh(new THREE.BoxGeometry(2.9,.07,.09),trim);
+        oar.position.set(s*1.4,.3,-.2);oar.rotation.z=-s*.2;peer.boat.add(oar);
+      }
+      peer.body.add(peer.boat);
+    }
+    peer.body.userData.rowing=seat==='oars'?0:null;
     if(wasRiding!==peer.riding)people.refresh(peers,ready);
     draw();
   }
