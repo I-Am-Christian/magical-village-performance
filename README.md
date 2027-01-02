@@ -19,6 +19,8 @@
 - In **Sky-Bell Grove**, click the bronze bell to ring it or choose a meditation cushion to sit.
 - **Mood & Weather** offers six moods, including Rainy Dusk, with separate toggles for Rain, Snow, Water, Chimes, and Music.
 - In *Starlight Hollow*, slip between the oak roots to read *Notes from the Keeper*. Kuhn, you can update the notes anytime by editing [`keeper-notes.json`](./keeper-notes.json).
+- **Ride boat** seats you behind the rower beneath the island. Steer with W/A/S/D or the stick, hold Shift to go faster, and choose **Leave boat** to step onto the boathouse deck or into the water.
+- The sea is open for 3 km in every direction. Dive for coral gardens, kelp forests, trenches, whales, turtles, manta rays, shipwrecks and ruins.
 - Four old billboards are hidden on the lakebed beneath the island. Dive to find them, then click one. The *3D Artist Chronicle Billboard* tells the village’s story through entries from [`artist-journal.json`](./artist-journal.json).
 
 ## Explore the village
