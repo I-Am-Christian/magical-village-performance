@@ -228,8 +228,8 @@ export function joinVillage(client, { scene, position, heading, riding, visitorI
       scene.add(peer.balloon);visitorBalloons?.add(peer.balloon.position);
     }else if(!at && peer.balloon){visitorBalloons?.delete(peer.balloon.position);scene.remove(peer.balloon);peer.balloon=null}
     if(at)peer.balloon.position.fromArray(at);
-    // A passenger sits in the stern, facing the bow. Someone rowing sits amidships with a pair of oars.
-    const seat=p.boat!==true?'':p.row===true?'oars':'stern';
+    // Passengers sit in the bow or the stern, facing ahead. Someone rowing sits amidships with a pair of oars.
+    const seat=p.boat!==true?'':p.row===true?'oars':p.bow===true?'bow':'stern';
     if(peer.boat&&peer.boat.name!==seat){
       peer.body.remove(peer.boat);peer.boat.traverse(o=>{o.geometry?.dispose();o.material?.dispose()});peer.boat=null;
     }
@@ -239,7 +239,7 @@ export function joinVillage(client, { scene, position, heading, riding, visitorI
       for(let i=-6;i<=6;i++){
         const u=i/6,width=1.74-1.45*u*u,y=-.075+.41*u**4;
         for(const [mat,x,Y,w,h] of [[wood,0,y-.1,width,.26],[wood,width*.48,y+.14,.14,.5],[wood,-width*.48,y+.14,.14,.5],[trim,width*.48,y+.42,.17,.08],[trim,-width*.48,y+.42,.17,.08]]){
-          const plank=new THREE.Mesh(new THREE.BoxGeometry(w,h,.42),mat);plank.position.set(x,Y,(seat==='oars'?.15:-1.34)+i*.36);peer.boat.add(plank);
+          const plank=new THREE.Mesh(new THREE.BoxGeometry(w,h,.42),mat);plank.position.set(x,Y,(seat==='oars'?.15:seat==='bow'?1.1:-1.34)+i*.36);peer.boat.add(plank);
         }
       }
       if(seat==='oars')for(const s of [-1,1]){
